@@ -10,8 +10,11 @@ import server.devices.AccessRole;
 import server.devices.Device;
 import server.devices.DeviceAccess;
 import server.devices.DeviceAccessRepository;
+import server.devices.DeviceAccessResponse;
 import server.devices.DeviceNotFoundException;
 import server.devices.DeviceRepository;
+import server.devices.DeviceResponse;
+import server.devices.DeviceSummary;
 import server.devices.DeviceType;
 import server.devices.UserDevice;
 import server.users.User;
@@ -59,14 +62,14 @@ class DeviceServiceImplTest {
 	void createsDeviceWithoutOwnerAndSavesIt() {
 		when(deviceRepository.save(any(Device.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-		Device result = deviceService.create("Living room lamp", DeviceType.LAMP, null);
+		DeviceResponse result = deviceService.create("Living room lamp", DeviceType.LAMP, null);
 
-		assertNull(result.getId());
-		assertEquals("Living room lamp", result.getName());
-		assertEquals(DeviceType.LAMP, result.getType());
-		assertEquals(NOW, result.getCreatedAt());
-		assertTrue(result.getAccesses().isEmpty());
-		verify(deviceRepository).save(result);
+		assertNull(result.id());
+		assertEquals("Living room lamp", result.name());
+		assertEquals(DeviceType.LAMP, result.type());
+		assertEquals(NOW, result.createdAt());
+		assertTrue(result.accesses().isEmpty());
+		verify(deviceRepository).save(any(Device.class));
 		verifyNoInteractions(userService);
 	}
 
@@ -77,15 +80,15 @@ class DeviceServiceImplTest {
 		when(userService.getUser(ownerId)).thenReturn(owner);
 		when(deviceRepository.save(any(Device.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-		Device result = deviceService.create("Living room lamp", DeviceType.LAMP, ownerId);
+		DeviceResponse result = deviceService.create("Living room lamp", DeviceType.LAMP, ownerId);
 
-		assertEquals(1, result.getAccesses().size());
-		DeviceAccess access = result.getAccesses().iterator().next();
-		assertEquals(AccessRole.OWNER, access.getRole());
-		assertEquals(ownerId, access.getUserId());
-		assertEquals(ownerId, access.getGrantedById());
-		assertEquals(NOW, access.getGrantedAt());
-		verify(deviceRepository).save(result);
+		assertEquals(1, result.accesses().size());
+		DeviceAccessResponse access = result.accesses().getFirst();
+		assertEquals(AccessRole.OWNER, access.role());
+		assertEquals(ownerId, access.userId());
+		assertEquals(ownerId, access.grantedBy());
+		assertEquals(NOW, access.grantedAt());
+		verify(deviceRepository).save(any(Device.class));
 	}
 
 	@Test
@@ -105,9 +108,9 @@ class DeviceServiceImplTest {
 		Device device = new Device("Kettle", DeviceType.KETTLE, NOW);
 		when(deviceRepository.findById(deviceId)).thenReturn(Optional.of(device));
 
-		Device result = deviceService.findById(deviceId);
+		DeviceSummary result = deviceService.findById(deviceId);
 
-		assertEquals(device, result);
+		assertEquals(DeviceSummary.from(device), result);
 		verify(deviceRepository).findById(deviceId);
 	}
 
@@ -137,7 +140,7 @@ class DeviceServiceImplTest {
 		List<Device> devices = List.of(new Device("Kettle", DeviceType.KETTLE, NOW));
 		when(deviceRepository.findAllWithAccesses()).thenReturn(devices);
 
-		assertEquals(devices, deviceService.findAll(null));
+		assertEquals(devices.stream().map(DeviceResponse::from).toList(), deviceService.findAll(null));
 
 		verify(deviceRepository, never()).findByTypeOrderByNameAsc(any());
 	}
@@ -147,7 +150,7 @@ class DeviceServiceImplTest {
 		List<Device> devices = List.of(new Device("Lamp", DeviceType.LAMP, NOW));
 		when(deviceRepository.findByTypeOrderByNameAsc(DeviceType.LAMP)).thenReturn(devices);
 
-		assertEquals(devices, deviceService.findAll(DeviceType.LAMP));
+		assertEquals(devices.stream().map(DeviceResponse::from).toList(), deviceService.findAll(DeviceType.LAMP));
 
 		verify(deviceRepository, never()).findAllWithAccesses();
 	}
@@ -158,7 +161,7 @@ class DeviceServiceImplTest {
 		Device device = new Device("Kettle", DeviceType.KETTLE, NOW);
 		when(deviceRepository.findByIdWithAccesses(deviceId)).thenReturn(Optional.of(device));
 
-		assertEquals(device, deviceService.getWithAccesses(deviceId));
+		assertEquals(DeviceResponse.from(device), deviceService.getWithAccesses(deviceId));
 	}
 
 	@Test
@@ -175,9 +178,9 @@ class DeviceServiceImplTest {
 		Device device = new Device("Old name", DeviceType.LAMP, NOW);
 		when(deviceRepository.findByIdWithAccesses(deviceId)).thenReturn(Optional.of(device));
 
-		Device result = deviceService.rename(deviceId, "New name");
+		DeviceResponse result = deviceService.rename(deviceId, "New name");
 
-		assertEquals("New name", result.getName());
+		assertEquals("New name", result.name());
 	}
 
 	@Test
@@ -238,8 +241,8 @@ class DeviceServiceImplTest {
 		List<UserDevice> result = deviceService.findAllForUser(UUID.fromString(userId.toString()));
 
 		assertEquals(List.of(
-				new UserDevice(lamp, AccessRole.OWNER),
-				new UserDevice(kettle, AccessRole.GUEST)), result);
+				new UserDevice(DeviceSummary.from(lamp), AccessRole.OWNER),
+				new UserDevice(DeviceSummary.from(kettle), AccessRole.GUEST)), result);
 	}
 
 	@Test

@@ -1,16 +1,13 @@
-package server.devices.internal;
+package server.devices;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
-import server.devices.Device;
-import server.devices.DeviceAccessResponse;
-import server.devices.DeviceType;
 
 @Schema(description = "Пристрій разом зі списком доступів")
-record DeviceResponse(
+public record DeviceResponse(
         @Schema(description = "Ідентифікатор пристрою", example = "3fa85f64-5717-4562-b3fc-2c963f66afa6")
         UUID id,
 
@@ -25,7 +22,7 @@ record DeviceResponse(
 
         @Schema(description = "Користувачі, які мають доступ до пристрою")
         List<DeviceAccessResponse> accesses) {
-    static DeviceResponse from(Device device) {
+    public static DeviceResponse from(Device device) {
         List<DeviceAccessResponse> accesses = device.getAccesses().stream()
                 .map(DeviceAccessResponse::from)
                 .toList();

@@ -19,7 +19,7 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-import server.devices.Device;
+import server.devices.DeviceResponse;
 import server.devices.DeviceService;
 import server.devices.DeviceType;
 
@@ -47,9 +47,9 @@ class DeviceController {
     ResponseEntity<DeviceResponse> create(
             @Parameter(description = "Тимчасова ідентифікація користувача (UUID) до впровадження Security; необов'язковий", example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @RequestHeader(name = "X-User-Id", required = false) UUID userId,
             @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Назва й тип нового пристрою") @Valid @RequestBody CreateDeviceRequest request) {
-        Device device = deviceService.create(request.name(), request.type(), userId);
-        return ResponseEntity.created(URI.create(ApiPaths.PREFIX + "/devices/" + device.getId()))
-                .body(DeviceResponse.from(device));
+        DeviceResponse device = deviceService.create(request.name(), request.type(), userId);
+        return ResponseEntity.created(URI.create(ApiPaths.PREFIX + "/devices/" + device.id()))
+                .body(device);
     }
 
     @Operation(summary = "Отримати список пристроїв", description = "Повертає всі пристрої разом із доступами; параметр type фільтрує за типом.")
@@ -58,7 +58,7 @@ class DeviceController {
     @GetMapping
     List<DeviceResponse> findAll(
             @Parameter(description = "Тип пристрою для фільтрації: LAMP, KETTLE, AC, COFFEE_MACHINE або BLINDS; без нього повертаються всі", example = "LAMP") @RequestParam(required = false) DeviceType type) {
-        return deviceService.findAll(type).stream().map(DeviceResponse::from).toList();
+        return deviceService.findAll(type);
     }
 
     @Operation(summary = "Отримати пристрій за id", description = "Повертає пристрій разом зі списком доступів.")
@@ -68,7 +68,7 @@ class DeviceController {
     @GetMapping("/{id}")
     DeviceResponse getById(
             @Parameter(description = "Ідентифікатор пристрою", example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable UUID id) {
-        return DeviceResponse.from(deviceService.getWithAccesses(id));
+        return deviceService.getWithAccesses(id);
     }
 
     @Operation(summary = "Перейменувати пристрій", description = "Змінює назву пристрою.")
@@ -79,7 +79,7 @@ class DeviceController {
     DeviceResponse rename(
             @Parameter(description = "Ідентифікатор пристрою", example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable UUID id,
             @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Нова назва пристрою") @Valid @RequestBody RenameDeviceRequest request) {
-        return DeviceResponse.from(deviceService.rename(id, request.name()));
+        return deviceService.rename(id, request.name());
     }
 
     @Operation(summary = "Видалити пристрій", description = "Видаляє пристрій разом з його доступами, командами та журналом виконань.")

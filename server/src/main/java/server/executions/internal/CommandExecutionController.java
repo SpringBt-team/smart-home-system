@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-import server.executions.CommandExecution;
+import server.executions.CommandExecutionResponse;
 import server.executions.CommandExecutionService;
 
 import server.ApiPaths;
@@ -50,11 +50,11 @@ class CommandExecutionController {
             @Parameter(description = "Ідентифікатор команди", example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable UUID commandId,
             @Parameter(description = "Тимчасова ідентифікація користувача (UUID) до впровадження Security; необов'язковий", example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @RequestHeader(name = "X-User-Id", required = false) UUID userId,
             @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Аргументи виконання команди згідно з її схемою") @Valid @RequestBody ExecuteCommandRequest request) {
-        CommandExecution execution = commandExecutionService.execute(deviceId, commandId, userId, request.args());
-        URI location = URI.create(ApiPaths.PREFIX + "/devices/" + deviceId + "/executions/" + execution.getId());
+        CommandExecutionResponse execution = commandExecutionService.execute(deviceId, commandId, userId, request.args());
+        URI location = URI.create(ApiPaths.PREFIX + "/devices/" + deviceId + "/executions/" + execution.id());
         return ResponseEntity.status(HttpStatus.ACCEPTED)
                 .location(location)
-                .body(CommandExecutionResponse.from(execution));
+                .body(execution);
     }
 
     @Operation(summary = "Переглянути журнал пристрою", description = "Повертає журнал виконань команд пристрою; параметр userId залишає лише записи цього користувача (журнал гостя).")
@@ -65,9 +65,7 @@ class CommandExecutionController {
     List<CommandExecutionResponse> journal(
             @Parameter(description = "Ідентифікатор пристрою", example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable UUID deviceId,
             @Parameter(description = "Показати лише виконання цього користувача (журнал гостя); без нього повертаються всі", example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @RequestParam(required = false) UUID userId) {
-        return commandExecutionService.findJournal(deviceId, userId).stream()
-                .map(CommandExecutionResponse::from)
-                .toList();
+        return commandExecutionService.findJournal(deviceId, userId);
     }
 
     @Operation(summary = "Отримати виконання за id", description = "Повертає один запис журналу виконань пристрою.")
@@ -78,7 +76,7 @@ class CommandExecutionController {
     CommandExecutionResponse getById(
             @Parameter(description = "Ідентифікатор пристрою", example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable UUID deviceId,
             @Parameter(description = "Ідентифікатор виконання", example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable UUID executionId) {
-        return CommandExecutionResponse.from(commandExecutionService.findById(deviceId, executionId));
+        return commandExecutionService.findById(deviceId, executionId);
     }
 
     @Operation(summary = "Змінити статус виконання", description = "Переводить виконання в новий статус за допустимими переходами (PENDING, RUNNING, SUCCESS, FAILED, TIMEOUT).")
@@ -91,8 +89,7 @@ class CommandExecutionController {
             @Parameter(description = "Ідентифікатор пристрою", example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable UUID deviceId,
             @Parameter(description = "Ідентифікатор виконання", example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable UUID executionId,
             @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Новий статус виконання") @Valid @RequestBody ChangeStatusRequest request) {
-        return CommandExecutionResponse.from(
-                commandExecutionService.changeStatus(deviceId, executionId, request.status()));
+        return commandExecutionService.changeStatus(deviceId, executionId, request.status());
     }
 
     @Operation(summary = "Видалити виконання", description = "Видаляє запис із журналу виконань.")

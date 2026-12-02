@@ -31,16 +31,16 @@
                 </thead>
                 <tbody>
                     <tr th:each="userDevice : ${devices}">
-                        <td th:text="${userDevice.device().name}">Лампа</td>
-                        <td th:text="${userDevice.device().type}">LAMP</td>
+                        <td th:text="${userDevice.device().name()}">Лампа</td>
+                        <td th:text="${userDevice.device().type()}">LAMP</td>
                         <td>
                             <span class="badge"
                                   th:classappend="${userDevice.accessRole().name() == 'OWNER'} ? 'badge-owner' : 'badge-guest'"
                                   th:text="${userDevice.accessRole()}">OWNER</span>
                         </td>
-                        <td th:text="${#temporals.format(userDevice.device().createdAt, 'dd.MM.yyyy HH:mm')}">01.01.2026 00:00</td>
+                        <td th:text="${#temporals.format(userDevice.device().createdAt(), 'dd.MM.yyyy HH:mm')}">01.01.2026 00:00</td>
                         <td class="cell-actions">
-                            <a class="btn btn-sm" th:href="@{/devices/{id}(id=${userDevice.device().id})}">Деталі</a>
+                            <a class="btn btn-sm" th:href="@{/devices/{id}(id=${userDevice.device().id()})}">Деталі</a>
                         </td>
                     </tr>
                 </tbody>

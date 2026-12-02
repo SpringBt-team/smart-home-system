@@ -3,12 +3,15 @@ import com.springbt.smarthome.common.audit.AuditAction;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import server.commands.Command;
 import server.commands.CommandRepository;
 import server.commands.CommandService;
 import server.commands.CommandNotFoundException;
+import server.commands.CommandResponse;
 import server.commands.RequiredRole;
-import server.devices.DeviceService;
+import server.devices.DeviceNotFoundException;
+import server.devices.DeviceRepository;
 
 import server.commands.CommandAlreadyExistsException;
 
@@ -21,20 +24,21 @@ import java.util.UUID;
 class CommandServiceImpl implements CommandService {
 
     private final CommandRepository commandRepository;
-    private final DeviceService deviceService;
+    private final DeviceRepository deviceRepository;
     private final Clock clock;
 
-    CommandServiceImpl(CommandRepository commandRepository, DeviceService deviceService, Clock clock) {
+    CommandServiceImpl(CommandRepository commandRepository, DeviceRepository deviceRepository, Clock clock) {
         this.commandRepository = commandRepository;
-        this.deviceService = deviceService;
+        this.deviceRepository = deviceRepository;
         this.clock = clock;
     }
 
     @Override
     @PreAuthorize("@deviceAccessChecker.isOwner(#deviceId, authentication)")
     @AuditAction(action = "CREATE_COMMAND")
-    public Command create(UUID deviceId, String name, String argsSchema, RequiredRole requiredRole) {
-        var device = deviceService.findById(deviceId);
+    public CommandResponse create(UUID deviceId, String name, String argsSchema, RequiredRole requiredRole) {
+        var device = deviceRepository.findById(deviceId)
+                .orElseThrow(() -> new DeviceNotFoundException(deviceId));
         if (commandRepository.existsByDeviceIdAndName(deviceId, name)) {
             throw new CommandAlreadyExistsException(deviceId, name);
         }
@@ -47,7 +51,7 @@ class CommandServiceImpl implements CommandService {
                 Instant.now(clock)
         );
         try {
-            return commandRepository.save(command);
+            return CommandResponse.from(commandRepository.save(command));
         } catch (DataIntegrityViolationException e) {
             // another request created the same name between the check and the save
             CommandAlreadyExistsException exception = new CommandAlreadyExistsException(deviceId, name);
@@ -57,19 +61,15 @@ class CommandServiceImpl implements CommandService {
     }
 
     @Override
-    public Command findByDeviceIdAndCommandId(UUID deviceId, UUID commandId) {
-        return commandRepository.findByDeviceIdAndCommandId(deviceId, commandId)
-                .orElseThrow(() -> new CommandNotFoundException(deviceId, commandId));
-    }
-
-    @Override
-    public List<Command> findAllByDevice(UUID deviceId, RequiredRole requiredRole) {
-        deviceService.findById(deviceId);
-        if (requiredRole == null) {
-            return commandRepository.findByDeviceIdOrderByNameAsc(deviceId);
+    @Transactional(readOnly = true)
+    public List<CommandResponse> findAllByDevice(UUID deviceId, RequiredRole requiredRole) {
+        if (!deviceRepository.existsById(deviceId)) {
+            throw new DeviceNotFoundException(deviceId);
         }
-
-        return commandRepository.findByDeviceIdAndRequiredRoleOrderByNameAsc(deviceId, requiredRole);
+        List<Command> commands = requiredRole == null
+                ? commandRepository.findByDeviceIdOrderByNameAsc(deviceId)
+                : commandRepository.findByDeviceIdAndRequiredRoleOrderByNameAsc(deviceId, requiredRole);
+        return commands.stream().map(CommandResponse::from).toList();
     }
 
     @Override

@@ -9,6 +9,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import server.commands.Command;
 import server.commands.CommandAlreadyExistsException;
 import server.commands.CommandNotFoundException;
+import server.commands.CommandResponse;
 import server.commands.CommandService;
 import server.commands.RequiredRole;
 import server.devices.Device;
@@ -45,7 +46,7 @@ class CommandControllerTest {
         Command command = new Command(device, "set_brightness", "{}", RequiredRole.GUEST, now);
         ReflectionTestUtils.setField(command, "id", commandId);
         when(commandService.create(eq(deviceId), eq("set_brightness"), eq("{}"), eq(RequiredRole.GUEST)))
-            .thenReturn(command);
+            .thenReturn(CommandResponse.from(command));
         mockMvc.perform(post("/api/devices/{deviceId}/commands", deviceId)
             .contentType(MediaType.APPLICATION_JSON)
             .content("""
@@ -108,8 +109,8 @@ class CommandControllerTest {
         UUID deviceId = UUID.randomUUID();
         Instant now = Instant.parse("2026-01-01T00:00:00Z");
         when(commandService.findAllByDevice(deviceId, null)).thenReturn(List.of(
-            new Command(device(deviceId), "set_brightness", "{}", RequiredRole.OWNER, now),
-            new Command(device(deviceId), "turn_on", "{}", RequiredRole.GUEST, now)));
+            CommandResponse.from(new Command(device(deviceId), "set_brightness", "{}", RequiredRole.OWNER, now)),
+            CommandResponse.from(new Command(device(deviceId), "turn_on", "{}", RequiredRole.GUEST, now))));
         mockMvc.perform(get("/api/devices/{deviceId}/commands", deviceId))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.length()").value(2))
@@ -120,7 +121,7 @@ class CommandControllerTest {
     void listCommandsPassesRequiredRoleFilter() throws Exception {
         UUID deviceId = UUID.randomUUID();
         when(commandService.findAllByDevice(deviceId, RequiredRole.OWNER)).thenReturn(List.of(
-            new Command(device(deviceId), "set_mode", "{}", RequiredRole.OWNER, Instant.now())));
+            CommandResponse.from(new Command(device(deviceId), "set_mode", "{}", RequiredRole.OWNER, Instant.now()))));
         mockMvc.perform(get("/api/devices/{deviceId}/commands", deviceId).param("requiredRole", "OWNER"))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.length()").value(1))

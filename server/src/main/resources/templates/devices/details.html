@@ -9,14 +9,14 @@
         <a class="back-link" th:href="@{/devices}">← До пристроїв</a>
         <section class="card">
             <div class="page-header">
-                <h1 th:text="${device.name}">Назва пристрою</h1>
-                <span class="badge" th:text="${device.type}">Тип пристрою</span>
+                <h1 th:text="${device.name()}">Назва пристрою</h1>
+                <span class="badge" th:text="${device.type()}">Тип пристрою</span>
             </div>
             <dl class="details">
                 <dt>Тип</dt>
-                <dd th:text="${device.type}">Тип пристрою</dd>
+                <dd th:text="${device.type()}">Тип пристрою</dd>
                 <dt>Створено</dt>
-                <dd th:text="${device.createdAt}">Дата створення</dd>
+                <dd th:text="${device.createdAt()}">Дата створення</dd>
             </dl>
         </section>
 
@@ -29,12 +29,12 @@
             <ul class="list" th:if="${!commands.isEmpty()}">
                 <li class="list-item" th:each="command : ${commands}">
                     <div>
-                        <div class="list-item__title" th:text="${command.name}">Назва команди</div>
+                        <div class="list-item__title" th:text="${command.name()}">Назва команди</div>
                         <div class="small muted">
-                            Доступ: <span th:text="${command.requiredRole}">GUEST</span>
+                            Доступ: <span th:text="${command.requiredRole()}">GUEST</span>
                         </div>
                         <div class="small muted">
-                            Схема аргументів: <code th:text="${command.argsSchema}">{}</code>
+                            Схема аргументів: <code th:text="${command.argsSchema()}">{}</code>
                         </div>
                     </div>
                 </li>
@@ -44,7 +44,7 @@
 
         <section class="card" th:if="${isOwner}">
             <h2>Додати команду</h2>
-            <form th:action="@{/devices/{id}/commands(id=${device.id})}"
+            <form th:action="@{/devices/{id}/commands(id=${device.id()})}"
                   th:object="${commandForm}" method="post">
                 <div class="field" th:classappend="${#fields.hasErrors('name')} ? 'has-error'">
                     <label for="name">Назва</label>

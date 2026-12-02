@@ -9,7 +9,9 @@ import server.devices.UserDevice;
 import server.devices.DeviceAccessRepository;
 import server.devices.DeviceNotFoundException;
 import server.devices.DeviceRepository;
+import server.devices.DeviceResponse;
 import server.devices.DeviceService;
+import server.devices.DeviceSummary;
 import server.devices.DeviceType;
 import server.users.User;
 import server.users.UserService;
@@ -40,54 +42,59 @@ class DeviceServiceImpl implements DeviceService {
     @Override
     @Transactional
     @AuditAction(action = "CREATE_DEVICE")
-    public Device create(String name, DeviceType type, UUID ownerId) {
+    public DeviceResponse create(String name, DeviceType type, UUID ownerId) {
         Instant now = Instant.now(clock);
         Device device = new Device(name, type, now);
         if (ownerId != null) {
             User owner = userService.getUser(ownerId);
             device.grantAccess(owner, AccessRole.OWNER, owner, now);
         }
-        return deviceRepository.save(device);
-    }
-
-    @Override
-    public Device findById(UUID id) {
-        return deviceRepository.findById(id).orElseThrow(() -> new DeviceNotFoundException(id));
+        return DeviceResponse.from(deviceRepository.save(device));
     }
 
     @Override
     @Transactional(readOnly = true)
-    public List<Device> findAll(DeviceType type) {
-        return type == null
+    public DeviceSummary findById(UUID id) {
+        return DeviceSummary.from(getDevice(id));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<DeviceResponse> findAll(DeviceType type) {
+        List<Device> devices = type == null
                 ? deviceRepository.findAllWithAccesses()
                 : deviceRepository.findByTypeOrderByNameAsc(type);
+        return devices.stream().map(DeviceResponse::from).toList();
     }
 
     @Override
     @Transactional(readOnly = true)
-    public Device getWithAccesses(UUID id) {
-        return deviceRepository.findByIdWithAccesses(id).orElseThrow(() -> new DeviceNotFoundException(id));
+    public DeviceResponse getWithAccesses(UUID id) {
+        return DeviceResponse.from(getDeviceWithAccesses(id));
     }
 
     @Override
     @Transactional
     @AuditAction(action = "RENAME_DEVICE")
-    public Device rename(UUID id, String name) {
-        Device device = getWithAccesses(id);
+    public DeviceResponse rename(UUID id, String name) {
+        Device device = getDeviceWithAccesses(id);
         device.rename(name);
-        return device;
+        return DeviceResponse.from(device);
     }
 
     @Override
     @Transactional
     @AuditAction(action = "DELETE_DEVICE")
     public void delete(UUID id) {
-        deviceRepository.delete(findById(id));
+        deviceRepository.delete(getDevice(id));
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<UserDevice> findAllForUser(UUID userId) {
-        return deviceAccessRepository.findAllByUserIdWithDevice(userId).stream().map(i -> new UserDevice(i.getDevice(), i.getRole())).toList();
+        return deviceAccessRepository.findAllByUserIdWithDevice(userId).stream()
+                .map(access -> new UserDevice(DeviceSummary.from(access.getDevice()), access.getRole()))
+                .toList();
     }
 
     @Override
@@ -97,5 +104,13 @@ class DeviceServiceImpl implements DeviceService {
                 .filter(access -> access.getDevice().getId().equals(deviceId))
                 .map(access -> access.getRole())
                 .findFirst();
+    }
+
+    private Device getDevice(UUID id) {
+        return deviceRepository.findById(id).orElseThrow(() -> new DeviceNotFoundException(id));
+    }
+
+    private Device getDeviceWithAccesses(UUID id) {
+        return deviceRepository.findByIdWithAccesses(id).orElseThrow(() -> new DeviceNotFoundException(id));
     }
 }

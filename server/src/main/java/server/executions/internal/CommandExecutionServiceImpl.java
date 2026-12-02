@@ -7,10 +7,12 @@ import org.springframework.transaction.annotation.Transactional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import server.commands.Command;
-import server.commands.CommandService;
+import server.commands.CommandNotFoundException;
+import server.commands.CommandRepository;
 import server.devices.DeviceService;
 import server.executions.CommandExecutedEvent;
 import server.executions.CommandExecution;
+import server.executions.CommandExecutionResponse;
 import server.devices.CommandExecutionNotFoundException;
 import server.executions.CommandExecutionRepository;
 import server.executions.CommandExecutionService;
@@ -30,7 +32,7 @@ class CommandExecutionServiceImpl implements CommandExecutionService {
 
     private static final Logger log = LoggerFactory.getLogger(CommandExecutionServiceImpl.class);
 
-    private final CommandService commandService;
+    private final CommandRepository commandRepository;
     private final DeviceService deviceService;
     private final UserService userService;
     private final CommandArgsValidator commandArgsValidator;
@@ -39,14 +41,14 @@ class CommandExecutionServiceImpl implements CommandExecutionService {
     private final ApplicationEventPublisher eventPublisher;
 
     CommandExecutionServiceImpl(
-            CommandService commandService,
+            CommandRepository commandRepository,
             DeviceService deviceService,
             UserService userService,
             CommandArgsValidator commandArgsValidator,
             CommandExecutionRepository commandExecutionRepository,
             CommandExecutionStrategyResolver strategyResolver,
             ApplicationEventPublisher eventPublisher) {
-        this.commandService = commandService;
+        this.commandRepository = commandRepository;
         this.deviceService = deviceService;
         this.userService = userService;
         this.commandArgsValidator = commandArgsValidator;
@@ -58,8 +60,9 @@ class CommandExecutionServiceImpl implements CommandExecutionService {
     @Override
     @Transactional
     @AuditAction(action = "EXECUTE_COMMAND")
-    public CommandExecution execute(UUID deviceId, UUID commandId, UUID userId, Map<String, Object> args) {
-        Command command = commandService.findByDeviceIdAndCommandId(deviceId, commandId);
+    public CommandExecutionResponse execute(UUID deviceId, UUID commandId, UUID userId, Map<String, Object> args) {
+        Command command = commandRepository.findByDeviceIdAndCommandId(deviceId, commandId)
+                .orElseThrow(() -> new CommandNotFoundException(deviceId, commandId));
         log.debug("Виконання команди {} на пристрої {} користувачем {}", command.getName(), deviceId, userId);
         User executedBy = userId == null ? null : userService.getUser(userId);
         commandArgsValidator.validate(command.getArgsSchema(), args);
@@ -76,30 +79,30 @@ class CommandExecutionServiceImpl implements CommandExecutionService {
 
         eventPublisher.publishEvent(new CommandExecutedEvent(execution.getId(), execution.getStatus()));
 
-        return execution;
+        return CommandExecutionResponse.from(execution);
     }
 
     @Override
     @Transactional(readOnly = true)
-    public List<CommandExecution> findJournal(UUID deviceId, UUID userId) {
+    public List<CommandExecutionResponse> findJournal(UUID deviceId, UUID userId) {
         deviceService.findById(deviceId);
-        if (userId == null) {
-            return commandExecutionRepository.findJournalByDeviceId(deviceId);
-        }
-        return commandExecutionRepository.findByDeviceIdAndExecutedByIdOrderByRequestedAtDesc(deviceId, userId);
+        List<CommandExecution> journal = userId == null
+                ? commandExecutionRepository.findJournalByDeviceId(deviceId)
+                : commandExecutionRepository.findByDeviceIdAndExecutedByIdOrderByRequestedAtDesc(deviceId, userId);
+        return journal.stream().map(CommandExecutionResponse::from).toList();
     }
 
     @Override
     @Transactional(readOnly = true)
-    public CommandExecution findById(UUID deviceId, UUID executionId) {
-        return getExecution(deviceId, executionId);
+    public CommandExecutionResponse findById(UUID deviceId, UUID executionId) {
+        return CommandExecutionResponse.from(getExecution(deviceId, executionId));
     }
 
     @Override
     @Transactional
     @AuditAction(action = "CHANGE_EXECUTION_STATUS")
-    public CommandExecution changeStatus(UUID deviceId, UUID executionId, ExecutionStatus status) {
-        return getExecution(deviceId, executionId).transitionTo(status);
+    public CommandExecutionResponse changeStatus(UUID deviceId, UUID executionId, ExecutionStatus status) {
+        return CommandExecutionResponse.from(getExecution(deviceId, executionId).transitionTo(status));
     }
 
     @Override

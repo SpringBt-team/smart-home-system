@@ -1,8 +1,7 @@
-package server.executions.internal;
+package server.executions;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 
-import server.executions.CommandExecution;
 import server.users.User;
 
 import java.time.Instant;
@@ -10,7 +9,7 @@ import java.util.Map;
 import java.util.UUID;
 
 @Schema(description = "Запис журналу виконання команди")
-record CommandExecutionResponse(
+public record CommandExecutionResponse(
         @Schema(description = "Ідентифікатор виконання", example = "3fa85f64-5717-4562-b3fc-2c963f66afa6")
         UUID id,
 
@@ -41,7 +40,7 @@ record CommandExecutionResponse(
         @Schema(description = "Момент завершення (UTC); порожній, поки виконання не завершене", example = "2026-10-06T12:00:00Z")
         Instant completedAt) {
 
-    static CommandExecutionResponse from(CommandExecution execution) {
+    public static CommandExecutionResponse from(CommandExecution execution) {
         User executedBy = execution.getExecutedBy();
         return new CommandExecutionResponse(
                 execution.getId(),

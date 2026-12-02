@@ -11,6 +11,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import server.devices.AccessRole;
 import server.devices.Device;
 import server.devices.DeviceNotFoundException;
+import server.devices.DeviceResponse;
 import server.devices.DeviceService;
 import server.devices.DeviceType;
 import server.users.User;
@@ -49,7 +50,7 @@ class DeviceControllerTest {
         Device device = new Device("Лампа", DeviceType.LAMP, now);
         ReflectionTestUtils.setField(device, "id", id);
         when(deviceService.create(eq("Лампа"), eq(DeviceType.LAMP), isNull()))
-                .thenReturn(device);
+                .thenReturn(DeviceResponse.from(device));
 
         mockMvc.perform(post("/api/devices")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -122,7 +123,7 @@ class DeviceControllerTest {
     void createDevicePassesUserFromHeaderAsOwner() throws Exception {
         UUID userId = UUID.randomUUID();
         Device device = device(UUID.randomUUID(), "Лампа", DeviceType.LAMP);
-        when(deviceService.create("Лампа", DeviceType.LAMP, userId)).thenReturn(device);
+        when(deviceService.create("Лампа", DeviceType.LAMP, userId)).thenReturn(DeviceResponse.from(device));
 
         mockMvc.perform(post("/api/devices")
                         .header("X-User-Id", userId.toString())
@@ -156,7 +157,7 @@ class DeviceControllerTest {
     void findAllReturnsDevices() throws Exception {
         Device lamp = device(UUID.randomUUID(), "Лампа", DeviceType.LAMP);
         Device kettle = device(UUID.randomUUID(), "Чайник", DeviceType.KETTLE);
-        when(deviceService.findAll(null)).thenReturn(List.of(lamp, kettle));
+        when(deviceService.findAll(null)).thenReturn(List.of(DeviceResponse.from(lamp), DeviceResponse.from(kettle)));
 
         mockMvc.perform(get("/api/devices"))
                 .andExpect(status().isOk())
@@ -168,7 +169,7 @@ class DeviceControllerTest {
     @Test
     void findAllFiltersByType() throws Exception {
         Device lamp = device(UUID.randomUUID(), "Лампа", DeviceType.LAMP);
-        when(deviceService.findAll(DeviceType.LAMP)).thenReturn(List.of(lamp));
+        when(deviceService.findAll(DeviceType.LAMP)).thenReturn(List.of(DeviceResponse.from(lamp)));
 
         mockMvc.perform(get("/api/devices").param("type", "LAMP"))
                 .andExpect(status().isOk())
@@ -191,7 +192,7 @@ class DeviceControllerTest {
         User owner = new User("olena@example.com", "hash", "Олена", now);
         ReflectionTestUtils.setField(owner, "id", userId);
         device.grantAccess(owner, AccessRole.OWNER, owner, now);
-        when(deviceService.getWithAccesses(id)).thenReturn(device);
+        when(deviceService.getWithAccesses(id)).thenReturn(DeviceResponse.from(device));
 
         mockMvc.perform(get("/api/devices/{id}", id))
                 .andExpect(status().isOk())
@@ -213,7 +214,7 @@ class DeviceControllerTest {
     @Test
     void renameReturnsUpdatedDevice() throws Exception {
         UUID id = UUID.randomUUID();
-        when(deviceService.rename(id, "Нова лампа")).thenReturn(device(id, "Нова лампа", DeviceType.LAMP));
+        when(deviceService.rename(id, "Нова лампа")).thenReturn(DeviceResponse.from(device(id, "Нова лампа", DeviceType.LAMP)));
 
         mockMvc.perform(put("/api/devices/{id}", id)
                         .contentType(MediaType.APPLICATION_JSON)

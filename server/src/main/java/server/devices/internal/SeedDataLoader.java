@@ -11,6 +11,7 @@ import server.devices.AccessRole;
 import server.devices.Device;
 import server.devices.DeviceNotFoundException;
 import server.devices.DeviceRepository;
+import server.devices.DeviceResponse;
 import server.devices.DeviceService;
 import server.devices.DeviceType;
 import server.users.UserAccount;
@@ -47,16 +48,16 @@ class SeedDataLoader implements ApplicationRunner {
         UserAccount owner = userService.register(OWNER_EMAIL, seedPassword, "Owner");
         UserAccount guest = userService.register("guest@example.com", seedPassword, "Guest");
         UserAccount stranger = userService.register("stranger@example.com", seedPassword, "Stranger");
-        Device lamp = deviceService.create("Seed Lamp", DeviceType.LAMP, owner.id());
-        Device device = deviceRepository.findByIdWithAccesses(lamp.getId())
-                .orElseThrow(() -> new DeviceNotFoundException(lamp.getId()));
+        DeviceResponse lamp = deviceService.create("Seed Lamp", DeviceType.LAMP, owner.id());
+        Device device = deviceRepository.findByIdWithAccesses(lamp.id())
+                .orElseThrow(() -> new DeviceNotFoundException(lamp.id()));
         device.grantAccess(userService.getUser(guest.id()), AccessRole.GUEST,
                 userService.getUser(owner.id()), Instant.now());
         deviceRepository.save(device);
         log.info("Seed user: {}", owner.email());
         log.info("Seed user: {}", guest.email());
         log.info("Seed user: {}", stranger.email());
-        log.info("Seed device id: {}", lamp.getId());
+        log.info("Seed device id: {}", lamp.id());
     }
 
     private boolean alreadySeeded() {
