@@ -2,7 +2,9 @@ package server.devices.internal;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationArguments;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationRunner;
+import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 import server.devices.AccessRole;
@@ -16,19 +18,23 @@ import server.users.UserService;
 import java.time.Instant;
 
 @Component
+@Profile("dev")
 class SeedDataLoader implements ApplicationRunner {
     private static final Logger log = LoggerFactory.getLogger(SeedDataLoader.class);
     private static final String OWNER_EMAIL = "owner@example.com";
     private final UserService userService;
     private final DeviceService deviceService;
     private final DeviceRepository deviceRepository;
+    private final String seedPassword;
 
     SeedDataLoader(UserService userService,
                    DeviceService deviceService,
-                   DeviceRepository deviceRepository) {
+                   DeviceRepository deviceRepository,
+                   @Value("${smarthome.seed.password}") String seedPassword) {
         this.userService = userService;
         this.deviceService = deviceService;
         this.deviceRepository = deviceRepository;
+        this.seedPassword = seedPassword;
     }
 
     @Override
@@ -38,9 +44,9 @@ class SeedDataLoader implements ApplicationRunner {
             log.info("Seed data already present, skipping");
             return;
         }
-        UserAccount owner = userService.register(OWNER_EMAIL, "Passw0rd123", "Owner");
-        UserAccount guest = userService.register("guest@example.com", "Passw0rd123", "Guest");
-        UserAccount stranger = userService.register("stranger@example.com", "Passw0rd123", "Stranger");
+        UserAccount owner = userService.register(OWNER_EMAIL, seedPassword, "Owner");
+        UserAccount guest = userService.register("guest@example.com", seedPassword, "Guest");
+        UserAccount stranger = userService.register("stranger@example.com", seedPassword, "Stranger");
         Device lamp = deviceService.create("Seed Lamp", DeviceType.LAMP, owner.id());
         Device device = deviceRepository.findByIdWithAccesses(lamp.getId())
                 .orElseThrow(() -> new DeviceNotFoundException(lamp.getId()));

@@ -2,6 +2,7 @@ package server.integration;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.test.web.servlet.MockMvc;
 import server.support.IntegrationTest;
 import server.support.SeedData;
@@ -16,7 +17,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class ActuatorSecurityTest {
 
     private static final String ADMIN = "admin";
-    private static final String ADMIN_PASSWORD = "dev-admin-password-change-me";
+    @Value("${actuator.admin.password}")
+    private String adminPassword;
 
     @Autowired
     private MockMvc mockMvc;
@@ -31,7 +33,7 @@ class ActuatorSecurityTest {
 
     @Test
     void health_WhenAdmin_ShouldShowComponents() throws Exception {
-        mockMvc.perform(get("/actuator/health").with(httpBasic(ADMIN, ADMIN_PASSWORD)))
+        mockMvc.perform(get("/actuator/health").with(httpBasic(ADMIN, adminPassword)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.components").exists());
     }
@@ -56,13 +58,13 @@ class ActuatorSecurityTest {
 
     @Test
     void loggers_WhenAdmin_ShouldReturnOk() throws Exception {
-        mockMvc.perform(get("/actuator/loggers").with(httpBasic(ADMIN, ADMIN_PASSWORD)))
+        mockMvc.perform(get("/actuator/loggers").with(httpBasic(ADMIN, adminPassword)))
                 .andExpect(status().isOk());
     }
 
     @Test
     void env_WhenAdmin_ShouldNotBeAvailableBecauseNotExposed() throws Exception {
-        mockMvc.perform(get("/actuator/env").with(httpBasic(ADMIN, ADMIN_PASSWORD)))
+        mockMvc.perform(get("/actuator/env").with(httpBasic(ADMIN, adminPassword)))
                 .andExpect(status().is(not(200)));
     }
 
