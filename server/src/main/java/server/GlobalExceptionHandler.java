@@ -20,6 +20,7 @@ import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
+import server.ai.UnsupportedImageFormatException;
 import server.auth.InvalidCredentialsException;
 import server.commands.CommandNotFoundException;
 import server.executions.InvalidCommandArgsException;
@@ -163,6 +164,11 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(CommandAlreadyExistsException.class)
     ProblemDetail handleCommandConflict(CommandAlreadyExistsException ex) {
         return problemDetail(HttpStatus.CONFLICT, "Команда з такою назвою вже існує", ex.getMessage(), ex);
+    }
+
+    @ExceptionHandler(UnsupportedImageFormatException.class)
+    ProblemDetail handleUnsupportedImageFormat(UnsupportedImageFormatException ex) {
+        return problemDetail(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "Непідтримуваний формат зображення", ex.getMessage(), ex);
     }
 
     private ProblemDetail problemDetail(HttpStatus status, String title, String detail, Exception ex) {
