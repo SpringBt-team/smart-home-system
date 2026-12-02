@@ -60,7 +60,7 @@ class DeviceFormControllerTest {
     void createMakesCurrentUserOwnerAndRedirectsWithFlash() throws Exception {
         User olena = account(UUID.randomUUID());
         when(deviceService.create("Лампа", DeviceType.LAMP, olena.getId()))
-                .thenReturn(new Device("Лампа", DeviceType.LAMP, "token-123", Instant.parse("2026-01-01T00:00:00Z")));
+                .thenReturn(new Device("Лампа", DeviceType.LAMP, Instant.parse("2026-01-01T00:00:00Z")));
 
         mockMvc.perform(post("/devices").with(user(olena)).with(csrf())
                         .param("name", " Лампа ")

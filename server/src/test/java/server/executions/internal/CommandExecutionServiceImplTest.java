@@ -73,7 +73,7 @@ class CommandExecutionServiceImplTest {
     private final UUID commandId = UUID.randomUUID();
     private final UUID userId = UUID.randomUUID();
     private final UUID executionId = UUID.randomUUID();
-    private final Device device = withId(new Device("Лампа", DeviceType.LAMP, "token", Instant.now()), deviceId);
+    private final Device device = withId(new Device("Лампа", DeviceType.LAMP, Instant.now()), deviceId);
     private final Command command = withId(
             new Command(device, "set_brightness", "{}", RequiredRole.OWNER, Instant.now()), commandId);
     private final User user = withId(new User("user@example.com", "hash", "Олена", Instant.now()), userId);

@@ -106,7 +106,7 @@ class DeviceListControllerTest {
     }
 
     private static Device device(UUID id, String name, DeviceType type) {
-        Device device = new Device(name, type, "token-123", Instant.parse("2026-01-01T12:00:00Z"));
+        Device device = new Device(name, type, Instant.parse("2026-01-01T12:00:00Z"));
         ReflectionTestUtils.setField(device, "id", id);
         return device;
     }

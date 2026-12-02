@@ -108,8 +108,6 @@ class WebPagesTest {
                 .andExpect(content().string(containsString(device.getName())))
                 .andExpect(content().string(containsString("Додати команду")))
                 .andExpect(content().string(org.hamcrest.Matchers.not(
-                        containsString(device.getConnectionToken()))))
-                .andExpect(content().string(org.hamcrest.Matchers.not(
                         containsString("not-displayed"))));
     }
 
@@ -125,8 +123,6 @@ class WebPagesTest {
                         containsString("Add command"))))
                 .andExpect(content().string(org.hamcrest.Matchers.not(
                         containsString("Додати команду"))))
-                .andExpect(content().string(org.hamcrest.Matchers.not(
-                        containsString(device.getConnectionToken()))))
                 .andExpect(content().string(org.hamcrest.Matchers.not(
                         containsString("not-displayed"))));
     }

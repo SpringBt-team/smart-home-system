@@ -40,7 +40,7 @@ class CommandControllerTest {
         UUID deviceId = UUID.randomUUID();
         UUID commandId = UUID.randomUUID();
         Instant now = Instant.parse("2026-01-01T00:00:00Z");
-        Device device = new Device("Лампа", DeviceType.LAMP, "token", now);
+        Device device = new Device("Лампа", DeviceType.LAMP, now);
         ReflectionTestUtils.setField(device, "id", deviceId);
         Command command = new Command(device, "set_brightness", "{}", RequiredRole.GUEST, now);
         ReflectionTestUtils.setField(command, "id", commandId);
@@ -185,7 +185,7 @@ class CommandControllerTest {
             .andExpect(status().isNotFound());
     }
     private static Device device(UUID id) {
-        Device device = new Device("Лампа", DeviceType.LAMP, "token", Instant.parse("2026-01-01T00:00:00Z"));
+        Device device = new Device("Лампа", DeviceType.LAMP, Instant.parse("2026-01-01T00:00:00Z"));
         ReflectionTestUtils.setField(device, "id", id);
         return device;
     }

@@ -20,9 +20,6 @@ record DeviceResponse(
         @Schema(description = "Тип пристрою", example = "LAMP")
         DeviceType type,
 
-        @Schema(description = "Токен підключення симулятора пристрою", example = "d5e8a929-7d73-458e-b9ba-f04f6b899de9")
-        String connectionToken,
-
         @Schema(description = "Момент створення (UTC)", example = "2026-10-06T12:00:00Z")
         Instant createdAt,
 
@@ -33,6 +30,6 @@ record DeviceResponse(
                 .map(DeviceAccessResponse::from)
                 .toList();
         return new DeviceResponse(device.getId(), device.getName(), device.getType(),
-                device.getConnectionToken(), device.getCreatedAt(), accesses);
+                device.getCreatedAt(), accesses);
     }
 }

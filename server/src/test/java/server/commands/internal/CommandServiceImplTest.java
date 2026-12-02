@@ -175,7 +175,7 @@ class CommandServiceImplTest {
     }
 
     private static Command command(UUID deviceId, String name) {
-        Device device = new Device("Lamp", DeviceType.LAMP, "token", Instant.now());
+        Device device = new Device("Lamp", DeviceType.LAMP, Instant.now());
         ReflectionTestUtils.setField(device, "id", deviceId);
         return new Command(device, name, "{}", RequiredRole.GUEST, Instant.now());
     }

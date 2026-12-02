@@ -174,7 +174,7 @@ class DevicePageControllerTest {
     }
 
     private static Device device(UUID id) {
-        Device device = new Device("Test device", DeviceType.LAMP, "not-displayed", CREATED_AT);
+        Device device = new Device("Test device", DeviceType.LAMP, CREATED_AT);
         ReflectionTestUtils.setField(device, "id", id);
         return device;
     }

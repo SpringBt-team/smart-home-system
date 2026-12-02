@@ -70,7 +70,7 @@ class DeviceAccessRepositoryTest {
     }
 
     private Device persistDeviceWithAccess(User user, User grantedBy) {
-        Device device = new Device("Lamp", DeviceType.LAMP, UUID.randomUUID().toString(), Instant.now());
+        Device device = new Device("Lamp", DeviceType.LAMP, Instant.now());
         device.grantAccess(user, AccessRole.GUEST, grantedBy, Instant.now());
         entityManager.persist(device);
         entityManager.flush();

@@ -59,7 +59,7 @@ class CommandExecutionControllerTest {
     private final UUID userId = UUID.randomUUID();
 
     private CommandExecution execution(Map<String, Object> args, User executedBy) {
-        Device device = new Device("Лампа", DeviceType.LAMP, "token", REQUESTED_AT);
+        Device device = new Device("Лампа", DeviceType.LAMP, REQUESTED_AT);
         ReflectionTestUtils.setField(device, "id", deviceId);
         Command command = new Command(device, "set_brightness", "{}", RequiredRole.GUEST, REQUESTED_AT);
         ReflectionTestUtils.setField(command, "id", commandId);

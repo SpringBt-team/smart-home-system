@@ -42,7 +42,7 @@ class DeviceServiceImpl implements DeviceService {
     @AuditAction(action = "CREATE_DEVICE")
     public Device create(String name, DeviceType type, UUID ownerId) {
         Instant now = Instant.now(clock);
-        Device device = new Device(name, type, UUID.randomUUID().toString(), now);
+        Device device = new Device(name, type, now);
         if (ownerId != null) {
             User owner = userService.getUser(ownerId);
             device.grantAccess(owner, AccessRole.OWNER, owner, now);

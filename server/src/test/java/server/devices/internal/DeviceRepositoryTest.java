@@ -42,7 +42,7 @@ class DeviceRepositoryTest {
     @DisplayName("Should cascade save accesses when device is persisted")
     void shouldCascadeSaveAccesses() {
 
-        Device device = new Device("Living Room Camera", DeviceType.LAMP, "token-123", Instant.now());
+        Device device = new Device("Living Room Camera", DeviceType.LAMP, Instant.now());
         User user = persistUser();
         User grantedBy = persistUser();
 
@@ -65,7 +65,7 @@ class DeviceRepositoryTest {
     @DisplayName("Should remove access via orphanRemoval when revoked from entity")
     void shouldRemoveAccessViaOrphanRemoval() {
 
-        Device device = new Device("Smart Lock", DeviceType.BLINDS, "token-456", Instant.now());
+        Device device = new Device("Smart Lock", DeviceType.BLINDS, Instant.now());
         User user = persistUser();
         User grantedBy = persistUser();
         device.grantAccess(user, AccessRole.GUEST, grantedBy, Instant.now());
@@ -95,10 +95,10 @@ class DeviceRepositoryTest {
     @DisplayName("findAllWithAccesses should execute exactly 1 SQL query")
     void shouldFetchAllWithAccessesInSingleQuery() {
 
-        Device device1 = new Device("Camera 1", DeviceType.LAMP, "token-1", Instant.now());
+        Device device1 = new Device("Camera 1", DeviceType.LAMP, Instant.now());
         device1.grantAccess(persistUser(), AccessRole.OWNER, persistUser(), Instant.now());
 
-        Device device2 = new Device("Camera 2", DeviceType.LAMP, "token-2", Instant.now());
+        Device device2 = new Device("Camera 2", DeviceType.LAMP, Instant.now());
         device2.grantAccess(persistUser(), AccessRole.GUEST, persistUser(), Instant.now());
 
         entityManager.persist(device1);
@@ -122,7 +122,7 @@ class DeviceRepositoryTest {
     @DisplayName("Deleting a device removes its accesses, commands and executions")
     void deletingDeviceRemovesAccessesCommandsAndExecutions() {
         User user = persistUser();
-        Device device = new Device("Lamp", DeviceType.LAMP, "token-delete", Instant.now());
+        Device device = new Device("Lamp", DeviceType.LAMP, Instant.now());
         device.grantAccess(user, AccessRole.OWNER, user, Instant.now());
         entityManager.persist(device);
         Command command = new Command(device, "turn_on", "{}", RequiredRole.GUEST, Instant.now());

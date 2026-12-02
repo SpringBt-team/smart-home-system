@@ -20,9 +20,6 @@ public class Device {
     @Column(name = "type", nullable = false)
     private DeviceType type;
 
-    @Column(name = "connection_token", nullable = false)
-    private String connectionToken;
-
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -37,10 +34,9 @@ public class Device {
 
     }
 
-    public Device(String name, DeviceType type, String connectionToken, Instant createdAt) {
+    public Device(String name, DeviceType type, Instant createdAt) {
         this.name = name;
         this.type = type;
-        this.connectionToken = connectionToken;
         this.createdAt = createdAt != null ? createdAt : Instant.now();
     }
 
@@ -69,7 +65,6 @@ public class Device {
     public UUID getId() { return id; }
     public String getName() { return name; }
     public DeviceType getType() { return type; }
-    public String getConnectionToken() { return connectionToken; }
     public Instant getCreatedAt() { return createdAt; }
 
     public Set<DeviceAccess> getAccesses() {

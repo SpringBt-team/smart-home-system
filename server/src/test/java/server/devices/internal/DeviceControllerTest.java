@@ -46,7 +46,7 @@ class DeviceControllerTest {
     void createDeviceReturns201WithLocationAndBody() throws Exception {
         UUID id = UUID.randomUUID();
         Instant now = Instant.parse("2026-01-01T00:00:00Z");
-        Device device = new Device("Лампа", DeviceType.LAMP, "token-123", now);
+        Device device = new Device("Лампа", DeviceType.LAMP, now);
         ReflectionTestUtils.setField(device, "id", id);
         when(deviceService.create(eq("Лампа"), eq(DeviceType.LAMP), isNull()))
                 .thenReturn(device);
@@ -64,7 +64,7 @@ class DeviceControllerTest {
                 .andExpect(jsonPath("$.id").value(id.toString()))
                 .andExpect(jsonPath("$.name").value("Лампа"))
                 .andExpect(jsonPath("$.type").value("LAMP"))
-                .andExpect(jsonPath("$.connectionToken").value("token-123"));
+                .andExpect(jsonPath("$.connectionToken").doesNotExist());
     }
 
     @Test
@@ -273,7 +273,7 @@ class DeviceControllerTest {
     }
 
     private static Device device(UUID id, String name, DeviceType type) {
-        Device device = new Device(name, type, "token-123", Instant.parse("2026-01-01T00:00:00Z"));
+        Device device = new Device(name, type, Instant.parse("2026-01-01T00:00:00Z"));
         ReflectionTestUtils.setField(device, "id", id);
         return device;
     }

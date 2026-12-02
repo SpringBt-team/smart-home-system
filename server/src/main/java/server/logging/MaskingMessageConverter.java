@@ -9,7 +9,7 @@ import java.util.regex.Pattern;
 public class MaskingMessageConverter extends ClassicConverter {
 
     private static final Pattern SENSITIVE_FIELD = Pattern.compile(
-            "(?i)(\\b(?:passwordHash|password|token|connectionToken)\\b\"?\\s*[:=]\\s*)(\"(?:\\\\.|[^\"\\\\])*\"|'(?:\\\\.|[^'\\\\])*'|[^\\s,;}]+)"
+            "(?i)(\\b(?:passwordHash|password|token)\\b\"?\\s*[:=]\\s*)(\"(?:\\\\.|[^\"\\\\])*\"|'(?:\\\\.|[^'\\\\])*'|[^\\s,;}]+)"
     );
 
     @Override

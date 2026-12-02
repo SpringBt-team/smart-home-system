@@ -107,7 +107,6 @@
 | `id` | `UUID` | |
 | `name` | `string` | задає власник при створенні |
 | `type` | `enum{LAMP, KETTLE, AC, COFFEE_MACHINE, BLINDS}` | визначає тип пристрою |
-| `connectionToken` | `string` | генерується при створенні (UUID); у поточному сценарії не використовується |
 | `createdAt` | `timestamp` | |
 
 ### DeviceAccess
