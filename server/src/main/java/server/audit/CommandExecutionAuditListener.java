@@ -12,7 +12,7 @@ public class CommandExecutionAuditListener {
 
     @ApplicationModuleListener
     public void onCommandExecuted(CommandExecutedEvent event) {
-        log.info("Audit log: command execution id={} finished with status={}",
+        log.info("Аудит: виконання команди id={} завершилось зі статусом {}",
                 event.executionId(), event.status());
     }
 }

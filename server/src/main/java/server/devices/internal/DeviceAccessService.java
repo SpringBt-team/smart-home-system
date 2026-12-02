@@ -1,13 +1,16 @@
 package server.devices.internal;
 import com.springbt.smarthome.common.audit.AuditAction;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import server.devices.AccessAlreadyGrantedException;
+import server.devices.AccessGrantedEvent;
 import server.devices.AccessRole;
 import server.devices.Device;
 import server.devices.DeviceAccess;
 import server.devices.DeviceAccessNotFoundException;
 import server.devices.DeviceAccessRepository;
+import server.devices.DeviceAccessResponse;
 import server.devices.DeviceNotFoundException;
 import server.devices.DeviceRepository;
 import server.users.User;
@@ -24,19 +27,22 @@ public class DeviceAccessService {
     private final DeviceRepository deviceRepository;
     private final DeviceAccessRepository accessRepository;
     private final UserService userService;
+    private final ApplicationEventPublisher eventPublisher;
 
     DeviceAccessService(
             DeviceRepository deviceRepository,
             DeviceAccessRepository accessRepository,
-            UserService userService) {
+            UserService userService,
+            ApplicationEventPublisher eventPublisher) {
         this.deviceRepository = deviceRepository;
         this.accessRepository = accessRepository;
         this.userService = userService;
+        this.eventPublisher = eventPublisher;
     }
 
     @PreAuthorize("@deviceAccessChecker.isOwner(#deviceId, authentication)")
     @AuditAction(action = "GRANT_ACCESS")
-    public DeviceAccess grant(
+    public DeviceAccessResponse grant(
             UUID deviceId,
             String email,
             AccessRole role,
@@ -57,11 +63,14 @@ public class DeviceAccessService {
                 Instant.now()
         );
         Device saved = deviceRepository.save(device);
-        return saved.getAccesses().stream()
+        DeviceAccess granted = saved.getAccesses().stream()
                 .filter(access ->
                         access.getUserId().equals(targetUser.getId()))
                 .findFirst()
                 .orElseThrow();
+        eventPublisher.publishEvent(new AccessGrantedEvent(
+                saved.getId(), saved.getName(), targetUser.getEmail(), role, grantedBy.getEmail()));
+        return DeviceAccessResponse.from(granted);
     }
 
     @PreAuthorize("@deviceAccessChecker.isOwner(#deviceId, authentication)")
@@ -77,14 +86,16 @@ public class DeviceAccessService {
     }
 
     @Transactional(readOnly = true)
-    List<DeviceAccess> findByDevice(UUID deviceId) {
+    List<DeviceAccessResponse> findByDevice(UUID deviceId) {
         Device device = deviceRepository.findByIdWithAccesses(deviceId)
                 .orElseThrow(() -> new DeviceNotFoundException(deviceId));
-        return List.copyOf(device.getAccesses());
+        return device.getAccesses().stream().map(DeviceAccessResponse::from).toList();
     }
 
     @Transactional(readOnly = true)
-    List<DeviceAccess> findByUser(UUID userId) {
-        return accessRepository.findAllByUserIdWithDevice(userId);
+    List<DeviceAccessResponse> findByUser(UUID userId) {
+        return accessRepository.findAllByUserIdWithDevice(userId).stream()
+                .map(DeviceAccessResponse::from)
+                .toList();
     }
 }

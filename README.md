@@ -164,6 +164,15 @@
 * Spring Security 7.1.1
 * Spring Modulith
 
+### Сповіщення (власний Spring Boot starter)
+
+Модулі `smarthome-spring-boot-autoconfigure` і `smarthome-spring-boot-starter` дають бін `NotificationService`: `NotificationAutoConfiguration` створює його (за замовчуванням `LoggingNotificationService`, який пише в лог), якщо в застосунку немає власного біна.
+
+* `smarthome.notifications.enabled` (за замовчуванням `true`) вмикає й вимикає бін;
+* `smarthome.notifications.sender` (за замовчуванням `smart-home`) підпис відправника в повідомленні; у профілях `dev` і `prod` задано окремі значення.
+
+Сервер використовує його так: `DeviceAccessService.grant` публікує `AccessGrantedEvent`, а `AccessNotifier` (модуль `server.notifications`, `@ApplicationModuleListener`) надсилає сповіщення тому, кому надано доступ. Якщо `enabled=false`, бін зникає, а слухач нічого не робить.
+
 ## 9. REST API
 
 Усі REST-шляхи мають префікс `/api` (наприклад, `POST /api/login`, `GET /api/devices`). Автентифікація: заголовок `Authorization: Bearer <JWT>`; токен видає `POST /api/login`. Swagger UI (`/swagger-ui.html`), `/v3/api-docs` та H2-консоль префікса не мають і доступні без токена.

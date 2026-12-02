@@ -42,7 +42,7 @@ class SeedDataLoader implements ApplicationRunner {
     @Transactional
     public void run(ApplicationArguments args) {
         if (alreadySeeded()) {
-            log.info("Seed data already present, skipping");
+            log.info("Початкові дані вже існують, пропускаємо");
             return;
         }
         UserAccount owner = userService.register(OWNER_EMAIL, seedPassword, "Owner");
@@ -54,10 +54,10 @@ class SeedDataLoader implements ApplicationRunner {
         device.grantAccess(userService.getUser(guest.id()), AccessRole.GUEST,
                 userService.getUser(owner.id()), Instant.now());
         deviceRepository.save(device);
-        log.info("Seed user: {}", owner.email());
-        log.info("Seed user: {}", guest.email());
-        log.info("Seed user: {}", stranger.email());
-        log.info("Seed device id: {}", lamp.id());
+        log.debug("Тестовий користувач: {}", owner.email());
+        log.debug("Тестовий користувач: {}", guest.email());
+        log.debug("Тестовий користувач: {}", stranger.email());
+        log.debug("Ідентифікатор тестового пристрою: {}", lamp.id());
     }
 
     private boolean alreadySeeded() {
