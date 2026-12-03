@@ -1,6 +1,8 @@
 package server.executions.internal;
 
 import com.springbt.smarthome.common.audit.AuditAction;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,6 +28,8 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+
+import static server.cache.CacheNames.*;
 
 @Service
 class CommandExecutionServiceImpl implements CommandExecutionService {
@@ -60,6 +64,7 @@ class CommandExecutionServiceImpl implements CommandExecutionService {
     @Override
     @Transactional
     @AuditAction(action = "EXECUTE_COMMAND")
+    @CacheEvict(value = DEVICE_JOURNALS, allEntries = true)
     public CommandExecutionResponse execute(UUID deviceId, UUID commandId, UUID userId, Map<String, Object> args) {
         Command command = commandRepository.findByDeviceIdAndCommandId(deviceId, commandId)
                 .orElseThrow(() -> new CommandNotFoundException(deviceId, commandId));
@@ -84,6 +89,7 @@ class CommandExecutionServiceImpl implements CommandExecutionService {
 
     @Override
     @Transactional(readOnly = true)
+    @Cacheable(value = DEVICE_JOURNALS, key = "#deviceId + ':' + (#userId == null ? 'ALL' : #userId)")
     public List<CommandExecutionResponse> findJournal(UUID deviceId, UUID userId) {
         deviceService.findById(deviceId);
         List<CommandExecution> journal = userId == null
@@ -101,6 +107,7 @@ class CommandExecutionServiceImpl implements CommandExecutionService {
     @Override
     @Transactional
     @AuditAction(action = "CHANGE_EXECUTION_STATUS")
+    @CacheEvict(value = DEVICE_JOURNALS, allEntries = true)
     public CommandExecutionResponse changeStatus(UUID deviceId, UUID executionId, ExecutionStatus status) {
         return CommandExecutionResponse.from(getExecution(deviceId, executionId).transitionTo(status));
     }
@@ -108,6 +115,7 @@ class CommandExecutionServiceImpl implements CommandExecutionService {
     @Override
     @Transactional
     @AuditAction(action = "DELETE_EXECUTION")
+    @CacheEvict(value = DEVICE_JOURNALS, allEntries = true)
     public void delete(UUID deviceId, UUID executionId) {
         commandExecutionRepository.delete(getExecution(deviceId, executionId));
     }

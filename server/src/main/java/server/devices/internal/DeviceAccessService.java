@@ -1,5 +1,7 @@
 package server.devices.internal;
 import com.springbt.smarthome.common.audit.AuditAction;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Caching;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,6 +21,8 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.security.access.prepost.PreAuthorize;
+
+import static server.cache.CacheNames.*;
 
 @Service
 @Transactional
@@ -42,6 +46,10 @@ public class DeviceAccessService {
 
     @PreAuthorize("@deviceAccessChecker.isOwner(#deviceId, authentication)")
     @AuditAction(action = "GRANT_ACCESS")
+    @Caching(evict = {
+            @CacheEvict(value = DEVICE_DETAILS, key = "#deviceId"),
+            @CacheEvict(value = {DEVICE_LIST, USER_DEVICES}, allEntries = true)
+    })
     public DeviceAccessResponse grant(
             UUID deviceId,
             String email,
@@ -75,6 +83,10 @@ public class DeviceAccessService {
 
     @PreAuthorize("@deviceAccessChecker.isOwner(#deviceId, authentication)")
     @AuditAction(action = "REVOKE_ACCESS")
+    @Caching(evict = {
+            @CacheEvict(value = DEVICE_DETAILS, key = "#deviceId"),
+            @CacheEvict(value = {DEVICE_LIST, USER_DEVICES}, allEntries = true)
+    })
     public void revoke(UUID deviceId, UUID userId) {
         Device device = deviceRepository.findByIdWithAccesses(deviceId)
                 .orElseThrow(() -> new DeviceNotFoundException(deviceId));

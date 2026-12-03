@@ -1,6 +1,8 @@
 package server.commands.internal;
 import com.springbt.smarthome.common.audit.AuditAction;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,6 +22,8 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
+import static server.cache.CacheNames.*;
+
 @Service
 class CommandServiceImpl implements CommandService {
 
@@ -36,6 +40,7 @@ class CommandServiceImpl implements CommandService {
     @Override
     @PreAuthorize("@deviceAccessChecker.isOwner(#deviceId, authentication)")
     @AuditAction(action = "CREATE_COMMAND")
+    @CacheEvict(value = {DEVICE_COMMANDS, DEVICE_JOURNALS}, allEntries = true)
     public CommandResponse create(UUID deviceId, String name, String argsSchema, RequiredRole requiredRole) {
         var device = deviceRepository.findById(deviceId)
                 .orElseThrow(() -> new DeviceNotFoundException(deviceId));
@@ -62,6 +67,7 @@ class CommandServiceImpl implements CommandService {
 
     @Override
     @Transactional(readOnly = true)
+    @Cacheable(value = DEVICE_COMMANDS, key = "#deviceId + ':' + (#requiredRole == null ? 'ALL' : #requiredRole.name())")
     public List<CommandResponse> findAllByDevice(UUID deviceId, RequiredRole requiredRole) {
         if (!deviceRepository.existsById(deviceId)) {
             throw new DeviceNotFoundException(deviceId);
@@ -75,6 +81,7 @@ class CommandServiceImpl implements CommandService {
     @Override
     @PreAuthorize("@deviceAccessChecker.isOwner(#deviceId, authentication)")
     @AuditAction(action = "UPDATE_COMMAND")
+    @CacheEvict(value = {DEVICE_COMMANDS, DEVICE_JOURNALS}, allEntries = true)
     public void update(UUID deviceId, UUID commandId, String argsSchema, RequiredRole requiredRole) {
         Command command = commandRepository.findByDeviceIdAndCommandId(deviceId, commandId).orElseThrow(() -> new CommandNotFoundException(deviceId, commandId));
 
@@ -86,6 +93,7 @@ class CommandServiceImpl implements CommandService {
     @Override
     @PreAuthorize("@deviceAccessChecker.isOwner(#deviceId, authentication)")
     @AuditAction(action = "DELETE_COMMAND")
+    @CacheEvict(value = {DEVICE_COMMANDS, DEVICE_JOURNALS}, allEntries = true)
     public void delete(UUID deviceId, UUID commandId) {
         Command command = commandRepository.findByDeviceIdAndCommandId(deviceId, commandId).orElseThrow(() -> new CommandNotFoundException(deviceId, commandId));
         commandRepository.delete(command);

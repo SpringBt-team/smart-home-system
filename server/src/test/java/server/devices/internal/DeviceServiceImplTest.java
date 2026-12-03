@@ -33,7 +33,6 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -126,11 +125,7 @@ class DeviceServiceImplTest {
 	void findsAccessRoleForUserAndDevice() {
 		UUID deviceId = UUID.randomUUID();
 		UUID userId = UUID.randomUUID();
-		Device device = new Device("Lamp", DeviceType.LAMP, NOW);
-		ReflectionTestUtils.setField(device, "id", deviceId);
-		User user = userWithId(userId);
-		DeviceAccess access = new DeviceAccess(device, user, AccessRole.GUEST, user, NOW);
-		when(deviceAccessRepository.findAllByUserIdWithDevice(userId)).thenReturn(List.of(access));
+		when(deviceAccessRepository.findRole(deviceId, userId)).thenReturn(Optional.of(AccessRole.GUEST));
 
 		assertEquals(Optional.of(AccessRole.GUEST), deviceService.findRole(deviceId, userId));
 	}
@@ -246,37 +241,16 @@ class DeviceServiceImplTest {
 	}
 
 	@Test
-	void findRoleReturnsUsersRoleOnDevice() {
-		UUID userId = UUID.randomUUID();
-		User user = userWithId(userId);
-		User owner = userWithId(UUID.randomUUID());
-		Device kettle = deviceWithId("Kettle", DeviceType.KETTLE);
-		givenAccesses(List.of(
-				new DeviceAccess(kettle, owner, AccessRole.OWNER, owner, NOW),
-				new DeviceAccess(kettle, user, AccessRole.GUEST, owner, NOW)));
-
-		// Separate UUID objects with the same values, like the ids that arrive with a request.
-		Optional<AccessRole> result = deviceService.findRole(
-				UUID.fromString(kettle.getId().toString()), UUID.fromString(userId.toString()));
-
-		assertEquals(Optional.of(AccessRole.GUEST), result);
-	}
-
-	@Test
 	void findRoleIsEmptyWhenUserHasNoAccess() {
-		User owner = userWithId(UUID.randomUUID());
-		Device kettle = deviceWithId("Kettle", DeviceType.KETTLE);
-		givenAccesses(List.of(new DeviceAccess(kettle, owner, AccessRole.OWNER, owner, NOW)));
+		UUID deviceId = UUID.randomUUID();
+		UUID userId = UUID.randomUUID();
+		when(deviceAccessRepository.findRole(deviceId, userId)).thenReturn(Optional.empty());
 
-		Optional<AccessRole> result = deviceService.findRole(kettle.getId(), UUID.randomUUID());
-
-		assertEquals(Optional.empty(), result);
+		assertEquals(Optional.empty(), deviceService.findRole(deviceId, userId));
 	}
 
-	// Stubs both ways of loading accesses, so the tests don't depend on which one the service uses.
 	private void givenAccesses(List<DeviceAccess> accesses) {
-		lenient().when(deviceAccessRepository.findAll()).thenReturn(accesses);
-		lenient().when(deviceAccessRepository.findAllByUserIdWithDevice(any())).thenAnswer(invocation -> {
+		when(deviceAccessRepository.findAllByUserIdWithDevice(any())).thenAnswer(invocation -> {
 			UUID userId = invocation.getArgument(0);
 			return accesses.stream().filter(access -> access.getUserId().equals(userId)).toList();
 		});

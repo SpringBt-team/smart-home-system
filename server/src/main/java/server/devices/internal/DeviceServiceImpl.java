@@ -1,6 +1,9 @@
 package server.devices.internal;
 
 import com.springbt.smarthome.common.audit.AuditAction;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.cache.annotation.Caching;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import server.devices.AccessRole;
@@ -22,6 +25,8 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import static server.cache.CacheNames.*;
+
 @Service
 class DeviceServiceImpl implements DeviceService {
 
@@ -42,6 +47,7 @@ class DeviceServiceImpl implements DeviceService {
     @Override
     @Transactional
     @AuditAction(action = "CREATE_DEVICE")
+    @CacheEvict(value = {DEVICE_LIST, USER_DEVICES}, allEntries = true)
     public DeviceResponse create(String name, DeviceType type, UUID ownerId) {
         Instant now = Instant.now(clock);
         Device device = new Device(name, type, now);
@@ -54,12 +60,14 @@ class DeviceServiceImpl implements DeviceService {
 
     @Override
     @Transactional(readOnly = true)
+    @Cacheable(value = DEVICE_SUMMARIES, key = "#id", sync = true)
     public DeviceSummary findById(UUID id) {
         return DeviceSummary.from(getDevice(id));
     }
 
     @Override
     @Transactional(readOnly = true)
+    @Cacheable(value = DEVICE_LIST, key = "#type == null ? 'ALL' : #type.name()", sync = true)
     public List<DeviceResponse> findAll(DeviceType type) {
         List<Device> devices = type == null
                 ? deviceRepository.findAllWithAccesses()
@@ -69,6 +77,7 @@ class DeviceServiceImpl implements DeviceService {
 
     @Override
     @Transactional(readOnly = true)
+    @Cacheable(value = DEVICE_DETAILS, key = "#id")
     public DeviceResponse getWithAccesses(UUID id) {
         return DeviceResponse.from(getDeviceWithAccesses(id));
     }
@@ -76,6 +85,11 @@ class DeviceServiceImpl implements DeviceService {
     @Override
     @Transactional
     @AuditAction(action = "RENAME_DEVICE")
+    @Caching(evict = {
+            @CacheEvict(value = DEVICE_SUMMARIES, key = "#id"),
+            @CacheEvict(value = DEVICE_DETAILS, key = "#id"),
+            @CacheEvict(value = {DEVICE_LIST, USER_DEVICES}, allEntries = true)
+    })
     public DeviceResponse rename(UUID id, String name) {
         Device device = getDeviceWithAccesses(id);
         device.rename(name);
@@ -85,12 +99,18 @@ class DeviceServiceImpl implements DeviceService {
     @Override
     @Transactional
     @AuditAction(action = "DELETE_DEVICE")
+    @Caching(evict = {
+            @CacheEvict(value = DEVICE_SUMMARIES, key = "#id"),
+            @CacheEvict(value = DEVICE_DETAILS, key = "#id"),
+            @CacheEvict(value = {DEVICE_LIST, USER_DEVICES, DEVICE_COMMANDS, DEVICE_JOURNALS}, allEntries = true)
+    })
     public void delete(UUID id) {
         deviceRepository.delete(getDevice(id));
     }
 
     @Override
     @Transactional(readOnly = true)
+    @Cacheable(value = USER_DEVICES, key = "#userId")
     public List<UserDevice> findAllForUser(UUID userId) {
         return deviceAccessRepository.findAllByUserIdWithDevice(userId).stream()
                 .map(access -> new UserDevice(DeviceSummary.from(access.getDevice()), access.getRole()))
@@ -100,10 +120,7 @@ class DeviceServiceImpl implements DeviceService {
     @Override
     @Transactional(readOnly = true)
     public Optional<AccessRole> findRole(UUID deviceId, UUID userId) {
-        return deviceAccessRepository.findAllByUserIdWithDevice(userId).stream()
-                .filter(access -> access.getDevice().getId().equals(deviceId))
-                .map(access -> access.getRole())
-                .findFirst();
+        return deviceAccessRepository.findRole(deviceId, userId);
     }
 
     private Device getDevice(UUID id) {

@@ -13,7 +13,7 @@ public class SystemDiagnosticsTask {
     private static final Logger log = LoggerFactory.getLogger(SystemDiagnosticsTask.class);
 
     @Scheduled(initialDelayString = "${smarthome.scheduling.diagnostics.initial-delay:PT30S}",
-            fixedDelayString = "${smarthome.scheduling.diagnostics.delay:PT60S}")
+            fixedDelayString = "${smarthome.scheduling.diagnostics.delay:PT15S}")
     public void logSystemDiagnostics() {
         Runtime runtime = Runtime.getRuntime();
         long usedMb = (runtime.totalMemory() - runtime.freeMemory()) / (1024 * 1024);
