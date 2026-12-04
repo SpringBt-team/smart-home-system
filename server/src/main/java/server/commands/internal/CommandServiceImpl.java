@@ -1,5 +1,6 @@
 package server.commands.internal;
 import com.springbt.smarthome.common.audit.AuditAction;
+import com.springbt.smarthome.common.metrics.Monitored;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
@@ -67,6 +68,7 @@ class CommandServiceImpl implements CommandService {
 
     @Override
     @Transactional(readOnly = true)
+    @Monitored
     @Cacheable(value = DEVICE_COMMANDS, key = "#deviceId + ':' + (#requiredRole == null ? 'ALL' : #requiredRole.name())")
     public List<CommandResponse> findAllByDevice(UUID deviceId, RequiredRole requiredRole) {
         if (!deviceRepository.existsById(deviceId)) {

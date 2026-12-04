@@ -1,6 +1,7 @@
 package server.devices.internal;
 
 import com.springbt.smarthome.common.audit.AuditAction;
+import com.springbt.smarthome.common.metrics.Monitored;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.cache.annotation.Caching;
@@ -67,6 +68,7 @@ class DeviceServiceImpl implements DeviceService {
 
     @Override
     @Transactional(readOnly = true)
+    @Monitored
     @Cacheable(value = DEVICE_LIST, key = "#type == null ? 'ALL' : #type.name()", sync = true)
     public List<DeviceResponse> findAll(DeviceType type) {
         List<Device> devices = type == null
@@ -77,6 +79,7 @@ class DeviceServiceImpl implements DeviceService {
 
     @Override
     @Transactional(readOnly = true)
+    @Monitored
     @Cacheable(value = DEVICE_DETAILS, key = "#id")
     public DeviceResponse getWithAccesses(UUID id) {
         return DeviceResponse.from(getDeviceWithAccesses(id));
@@ -110,6 +113,7 @@ class DeviceServiceImpl implements DeviceService {
 
     @Override
     @Transactional(readOnly = true)
+    @Monitored
     @Cacheable(value = USER_DEVICES, key = "#userId")
     public List<UserDevice> findAllForUser(UUID userId) {
         return deviceAccessRepository.findAllByUserIdWithDevice(userId).stream()

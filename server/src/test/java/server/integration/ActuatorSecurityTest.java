@@ -39,6 +39,14 @@ class ActuatorSecurityTest {
     }
 
     @Test
+    void info_WhenAnonymous_ShouldReturnAppAndBuildInfo() throws Exception {
+        mockMvc.perform(get("/actuator/info"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.app.name").value("Smart Home System"))
+                .andExpect(jsonPath("$.build.version").exists());
+    }
+
+    @Test
     void loggers_WhenAnonymous_ShouldReturnUnauthorized() throws Exception {
         mockMvc.perform(get("/actuator/loggers"))
                 .andExpect(status().isUnauthorized());

@@ -173,6 +173,37 @@
 
 Сервер використовує його так: `DeviceAccessService.grant` публікує `AccessGrantedEvent`, а `AccessNotifier` (модуль `server.notifications`, `@ApplicationModuleListener`) надсилає сповіщення тому, кому надано доступ. Якщо `enabled=false`, бін зникає, а слухач нічого не робить.
 
+### Моніторинг: Actuator, метрики та журнал
+
+| Endpoint | Доступ | Що віддає |
+|---|---|---|
+| `GET /actuator/health` | публічний; деталі компонентів лише для `ADMIN` | стан застосунку й залежностей (БД) |
+| `GET /actuator/info` | публічний | `app.*` (назва, опис, стек), `build.*` (версія та час збірки) |
+| `GET /actuator/metrics` | `ADMIN` (HTTP Basic) | перелік метрик і значення за іменем |
+| `GET`/`POST /actuator/loggers/{logger}` | `ADMIN` (HTTP Basic) | перегляд і зміна рівня логування без перезапуску |
+
+Решта endpoint не відкрита. Пароль адміністратора задає змінна `ACTUATOR_ADMIN_PASSWORD` (у профілі `dev` має типове значення).
+
+```powershell
+curl.exe http://localhost:8080/actuator/info
+curl.exe -u admin:<ACTUATOR_ADMIN_PASSWORD> http://localhost:8080/actuator/metrics/smarthome.operation.duration
+```
+
+Власні метрики (по одній кожного типу Micrometer):
+
+| Метрика | Тип | Що вимірює |
+|---|---|---|
+| `smarthome.commands.executed` | Counter | кількість виконаних команд, тег `status` (з'являється після першого виконання) |
+| `smarthome.devices.count` | Gauge | поточна кількість пристроїв (запит `count` у момент зчитування метрики) |
+| `smarthome.operation.duration` | Timer | тривалість важких операцій, теги `class` і `method` |
+| `smarthome.operation.result.size` | DistributionSummary | кількість елементів у списках, які повертають ці операції, теги `class` і `method` |
+
+Таймер і підсумок розподілу записує аспект `PerformanceMonitoringAspect` для методів з анотацією `@Monitored` (кешовані читання пристроїв, команд і журналу та виконання команди). Крім них Spring Boot сам реєструє `http.server.requests`, `jvm.*`, `hikaricp.*` і метрики кешу `cache.gets`, `cache.puts`, `cache.size`, `cache.evictions`.
+
+Дивитися метрики: `GET /actuator/metrics` показує імена, `GET /actuator/metrics/{ім'я}` значення (у браузері з'явиться вікно логіну admin); конкретну пару можна відфільтрувати, наприклад `?tag=method:findAll`.
+
+Кожен рядок журналу має ідентифікатор запиту: `[%X{traceId}]` у шаблоні `logback-spring.xml`. Його створює аспект `CorrelationTraceAspect` (MDC, ключ `traceId`, 8 символів) на вході в контролер або сервіс і прибирає на виході; вкладені виклики використовують той самий ідентифікатор. Порядок аспектів: трасування (`@Order(1)`), метрики (`@Order(2)`), аудит (`@Order(3)`).
+
 ## 9. REST API
 
 Усі REST-шляхи мають префікс `/api` (наприклад, `POST /api/login`, `GET /api/devices`). Автентифікація: заголовок `Authorization: Bearer <JWT>`; токен видає `POST /api/login`. Swagger UI (`/swagger-ui.html`), `/v3/api-docs` та H2-консоль префікса не мають і доступні без токена.

@@ -19,7 +19,7 @@ import java.time.Instant;
 
 @Aspect
 @Component
-@Order(1)
+@Order(3)
 public class AuditLoggingAspect {
 
     private static final Logger log = LoggerFactory.getLogger(AuditLoggingAspect.class);

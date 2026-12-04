@@ -1,6 +1,7 @@
 package server.executions.internal;
 
 import com.springbt.smarthome.common.audit.AuditAction;
+import com.springbt.smarthome.common.metrics.Monitored;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.context.ApplicationEventPublisher;
@@ -63,6 +64,7 @@ class CommandExecutionServiceImpl implements CommandExecutionService {
 
     @Override
     @Transactional
+    @Monitored
     @AuditAction(action = "EXECUTE_COMMAND")
     @CacheEvict(value = DEVICE_JOURNALS, allEntries = true)
     public CommandExecutionResponse execute(UUID deviceId, UUID commandId, UUID userId, Map<String, Object> args) {
@@ -89,6 +91,7 @@ class CommandExecutionServiceImpl implements CommandExecutionService {
 
     @Override
     @Transactional(readOnly = true)
+    @Monitored
     @Cacheable(value = DEVICE_JOURNALS, key = "#deviceId + ':' + (#userId == null ? 'ALL' : #userId)")
     public List<CommandExecutionResponse> findJournal(UUID deviceId, UUID userId) {
         deviceService.findById(deviceId);
