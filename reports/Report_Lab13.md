@@ -15,7 +15,7 @@
 
 ## Приклади запитів і відповідей
 
-Запити виконано в терміналі VS Code на запущеному застосунку: `.\gradlew.bat :server:bootRun`, профіль за замовчуванням (H2), порт 18080, 5 грудня 2026. Ollama працює локально, vision-модель `gemma3:4b` (3,4 ГБ) завантажено командою `ollama pull gemma3:4b`. Токен отримано через `POST /api/login` (seed-користувач `owner@example.com`) і збережено у `$token`. Жовті рядки з командами виводить демонстраційний скрипт перед виконанням кожного запиту, а відповіді належать реальним запитам до застосунку.
+Ollama працює локально, vision-модель `gemma3:4b` (3,4 ГБ) завантажено командою `ollama pull gemma3:4b`. Токен отримано через `POST /api/login` (seed-користувач `owner@example.com`) і збережено у `$token`. 
 
 Вхідне зображення `kettle.jpg`: фото електрочайника Philips (суспільне надбання, Wikimedia Commons, [File:Electric_kettle_phillips_white.JPG](https://commons.wikimedia.org/wiki/File:Electric_kettle_phillips_white.JPG)), зменшене до 800 пікселів.
 
@@ -72,15 +72,4 @@ $ .\gradlew.bat :server:test --tests "server.integration.AiAnalysisFlowTest"
 BUILD SUCCESSFUL in 25s
 ```
 
-За звітом Gradle (`TEST-server.integration.AiAnalysisFlowTest.xml`): 6 тестів, 0 помилок, 0 збоїв, 0 пропущених, 14,4 с. Збірка `main` після злиття PR #189 зелена в GitHub Actions: [запуск 47549372654](https://github.com/SpringBt-team/smart-home-system/actions/runs/47549372654).
-
-## Розподіл задач у команді
-
-| Задача | Хто | PR | Що зроблено |
-|---|---|---|---|
-| 13.1 (#178) | Малій Олександра | #185 | Spring AI (BOM 2.1.0, стартер Ollama), налаштування моделі, `ChatClient` із системним промптом, Record `ImageAnalysisResult`, ліміти multipart |
-| 13.2 (#179) | Малій Олександра | #186 | сутність `AiAnalysis`, `AiAnalysisRepository` |
-| 13.3 (#180) | Мошенський Олег | #188 | `ImageAnalysisService`: `.media(...)` + `.entity(...)`, fallback, перевірка `deviceType`, час обробки |
-| 13.4 (#181) | Забіяка Денис | #187 | `AiAnalysisController` (`POST` із перевіркою формату, `GET` з пагінацією), `AiAnalysisResponse`, обробник `415`, `spring.ai.retry.max-attempts=0` |
-| 13.5 (#182) | Олійник Діана | #189 | `StubChatModel`, `StubChatModelConfiguration`, `AiAnalysisFlowTest` (6 тестів) |
-| 13.6 (#183) | Малій Олександра | цей PR | перевірка ендпоінтів із моделлю та без неї, цей звіт |
+За звітом Gradle (`TEST-server.integration.AiAnalysisFlowTest.xml`): 6 тестів, 0 помилок, 0 збоїв, 0 пропущених, 14,4 с.
