@@ -130,7 +130,8 @@ class CommandServiceImplTest {
 
     @Test
     void updateChangesFieldsAndSaves() {
-        UUID deviceId = UUID.randomUUID(), commandId = UUID.randomUUID();
+        UUID deviceId = UUID.randomUUID();
+        UUID commandId = UUID.randomUUID();
         Command command = command(deviceId, "set_mode");
         when(commandRepository.findByDeviceIdAndCommandId(deviceId, commandId)).thenReturn(Optional.of(command));
 
@@ -143,7 +144,8 @@ class CommandServiceImplTest {
 
     @Test
     void updateThrowsWhenCommandMissing() {
-        UUID deviceId = UUID.randomUUID(), commandId = UUID.randomUUID();
+        UUID deviceId = UUID.randomUUID();
+        UUID commandId = UUID.randomUUID();
         when(commandRepository.findByDeviceIdAndCommandId(deviceId, commandId)).thenReturn(Optional.empty());
 
         assertThrows(CommandNotFoundException.class, () ->
@@ -153,7 +155,8 @@ class CommandServiceImplTest {
 
     @Test
     void deleteRemovesCommand() {
-        UUID deviceId = UUID.randomUUID(), commandId = UUID.randomUUID();
+        UUID deviceId = UUID.randomUUID();
+        UUID commandId = UUID.randomUUID();
         Command command = command(deviceId, "turn_on");
         when(commandRepository.findByDeviceIdAndCommandId(deviceId, commandId)).thenReturn(Optional.of(command));
 
@@ -164,7 +167,8 @@ class CommandServiceImplTest {
 
     @Test
     void deleteThrowsWhenCommandMissing() {
-        UUID deviceId = UUID.randomUUID(), commandId = UUID.randomUUID();
+        UUID deviceId = UUID.randomUUID();
+        UUID commandId = UUID.randomUUID();
         when(commandRepository.findByDeviceIdAndCommandId(deviceId, commandId)).thenReturn(Optional.empty());
 
         assertThrows(CommandNotFoundException.class, () -> commandService.delete(deviceId, commandId));

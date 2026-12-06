@@ -283,6 +283,7 @@ code {
     text-transform: uppercase;
 }
 
+.badge-info    { background: #e4ecf6; color: #234368; }
 .badge-owner   { background: #e4ecf6; color: #234368; }
 .badge-guest   { background: #ececea; color: #55555a; }
 .badge-success { background: #e3f4ea; color: #14613a; }
@@ -480,4 +481,20 @@ code {
     .details dd {
         margin-bottom: var(--space-3);
     }
+}
+
+.analysis-result__head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    margin-bottom: var(--space-2);
+}
+
+.analysis-result__head h2 {
+    margin: 0;
+}
+
+.analysis-result__summary {
+    margin: 0 0 var(--space-4);
+    color: var(--muted);
 }

@@ -75,7 +75,7 @@ class DevicePageController {
 
         try {
             commandService.create(id, form.name(), form.argsSchema(), form.requiredRole());
-        } catch (CommandAlreadyExistsException exception) {
+        } catch (CommandAlreadyExistsException _) {
             bindingResult.rejectValue("name", "command.duplicate",
                     "Команда з такою назвою вже існує");
             return redirectWithErrors(id, form, bindingResult, redirectAttributes);

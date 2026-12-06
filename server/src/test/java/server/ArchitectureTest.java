@@ -18,6 +18,9 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 @AnalyzeClasses(packages = "server", importOptions = ImportOption.DoNotIncludeTests.class)
 class ArchitectureTest {
 
+    private ArchitectureTest() {
+    }
+
     @ArchTest
     static final ArchRule controllersDoNotDependOnEntities = noClasses()
             .that().haveSimpleNameEndingWith("Controller")

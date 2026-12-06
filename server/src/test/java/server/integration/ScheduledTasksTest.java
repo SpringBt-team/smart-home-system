@@ -30,28 +30,28 @@ class ScheduledTasksTest {
     private ScheduledAnnotationBeanPostProcessor scheduledProcessor;
 
     @Test
-    void scheduledTasks_ShouldHaveSixTasksInSchedulingPackage() {
+    void scheduledTasksShouldHaveSixTasksInSchedulingPackage() {
         assertThat(scheduledProcessor.getScheduledTasks().stream()
                 .filter(task -> task.toString().startsWith("server.scheduling."))
                 .count()).isEqualTo(6);
     }
 
     @Test
-    void systemDiagnostics_ShouldLogNodeDiagnostics(CapturedOutput output) {
+    void systemDiagnosticsShouldLogNodeDiagnostics(CapturedOutput output) {
         systemDiagnosticsTask.logSystemDiagnostics();
 
         assertThat(output).contains("Діагностика вузла");
     }
 
     @Test
-    void entityCounts_ShouldLogCounters(CapturedOutput output) {
+    void entityCountsShouldLogCounters(CapturedOutput output) {
         entityCountsTask.logEntityCounts();
 
         assertThat(output).contains("Лічильники");
     }
 
     @Test
-    void databasePing_ShouldLogActiveConnection(CapturedOutput output) {
+    void databasePingShouldLogActiveConnection(CapturedOutput output) {
         databasePingTask.pingDatabase();
 
         assertThat(output).contains("Перевірка БД: з'єднання активне");

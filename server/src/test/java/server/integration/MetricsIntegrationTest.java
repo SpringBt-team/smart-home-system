@@ -43,7 +43,7 @@ class MetricsIntegrationTest {
     private String adminPassword;
 
     @Test
-    void deviceList_ShouldRecordOperationTimerAndExposeItThroughActuator() throws Exception {
+    void deviceListShouldRecordOperationTimerAndExposeItThroughActuator() throws Exception {
         ApiScenario scenario = new ApiScenario(mockMvc, jdbc);
         String token = scenario.ownerToken();
         scenario.createDevice(token, scenario.ownerId(), "Metrics Lamp");
@@ -59,7 +59,7 @@ class MetricsIntegrationTest {
     }
 
     @Test
-    void deviceList_ShouldRecordResultSizeDistribution() throws Exception {
+    void deviceListShouldRecordResultSizeDistribution() throws Exception {
         ApiScenario scenario = new ApiScenario(mockMvc, jdbc);
         String token = scenario.ownerToken();
         scenario.createDevice(token, scenario.ownerId(), "Summary Lamp");
@@ -73,7 +73,7 @@ class MetricsIntegrationTest {
     }
 
     @Test
-    void deviceCount_ShouldGrowWhenDeviceIsCreatedAndBeVisibleThroughActuator() throws Exception {
+    void deviceCountShouldGrowWhenDeviceIsCreatedAndBeVisibleThroughActuator() throws Exception {
         ApiScenario scenario = new ApiScenario(mockMvc, jdbc);
         String token = scenario.ownerToken();
         double before = meterRegistry.get(GAUGE_NAME).gauge().value();
@@ -87,7 +87,7 @@ class MetricsIntegrationTest {
     }
 
     @Test
-    void executeCommand_ShouldIncrementExecutedCounterByStatus() throws Exception {
+    void executeCommandShouldIncrementExecutedCounterByStatus() throws Exception {
         ApiScenario scenario = new ApiScenario(mockMvc, jdbc);
         String token = scenario.ownerToken();
         UUID ownerId = scenario.ownerId();
@@ -102,13 +102,13 @@ class MetricsIntegrationTest {
     }
 
     @Test
-    void metrics_WhenAnonymous_ShouldReturnUnauthorized() throws Exception {
+    void metricsWhenAnonymousShouldReturnUnauthorized() throws Exception {
         mockMvc.perform(get("/actuator/metrics"))
                 .andExpect(status().isUnauthorized());
     }
 
     @Test
-    void metrics_WhenAdmin_ShouldListMeterNames() throws Exception {
+    void metricsWhenAdminShouldListMeterNames() throws Exception {
         mockMvc.perform(get("/actuator/metrics").with(httpBasic(adminUsername, adminPassword)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.names").isArray());

@@ -20,6 +20,7 @@ import java.time.Instant;
 import java.util.UUID;
 
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -60,6 +61,22 @@ class DeviceFormControllerTest {
                 .andExpect(content().string(containsString("name=\"_csrf\"")))
                 .andExpect(content().string(containsString("name=\"name\"")))
                 .andExpect(content().string(containsString("value=\"COFFEE_MACHINE\"")));
+    }
+
+    @Test
+    void formIsPrefilledFromKnownSuggestion() throws Exception {
+        mockMvc.perform(get("/devices/new").param("name", "Кавомашина").param("type", "COFFEE_MACHINE")
+                        .with(user(account(UUID.randomUUID()))))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("value=\"Кавомашина\"")))
+                .andExpect(content().string(containsString("value=\"COFFEE_MACHINE\" selected")));
+    }
+
+    @Test
+    void formIgnoresUnknownSuggestedType() throws Exception {
+        mockMvc.perform(get("/devices/new").param("type", "UNKNOWN").with(user(account(UUID.randomUUID()))))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("selected"))));
     }
 
     @Test

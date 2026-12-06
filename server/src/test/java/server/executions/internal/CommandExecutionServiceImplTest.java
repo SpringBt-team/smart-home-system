@@ -38,10 +38,8 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -107,7 +105,7 @@ class CommandExecutionServiceImplTest {
     private CommandExecutionStrategy strategyReturning(ExecutionOutcome outcome) {
         CommandExecutionStrategy strategy = mock(CommandExecutionStrategy.class);
         when(strategy.supports("set_brightness")).thenReturn(true);
-        when(strategy.execute(eq(deviceId), eq(command), eq(args))).thenReturn(outcome);
+        when(strategy.execute(deviceId, command, args)).thenReturn(outcome);
         return strategy;
     }
 
@@ -168,8 +166,8 @@ class CommandExecutionServiceImplTest {
         CommandExecutionStrategy strategy = mock(CommandExecutionStrategy.class);
         when(strategy.supports("set_brightness")).thenReturn(false);
 
-        assertThrows(UnsupportedCommandException.class,
-                () -> service(strategy).execute(deviceId, commandId, userId, args));
+        CommandExecutionServiceImpl subject = service(strategy);
+        assertThrows(UnsupportedCommandException.class, () -> subject.execute(deviceId, commandId, userId, args));
 
         verify(commandExecutionRepository, never()).save(any());
         verify(eventPublisher, never()).publishEvent(any());
@@ -179,8 +177,8 @@ class CommandExecutionServiceImplTest {
     void executeThrowsWhenCommandMissing() {
         when(commandRepository.findByDeviceIdAndCommandId(deviceId, commandId)).thenReturn(Optional.empty());
 
-        assertThrows(CommandNotFoundException.class,
-                () -> service().execute(deviceId, commandId, userId, args));
+        CommandExecutionServiceImpl subject = service();
+        assertThrows(CommandNotFoundException.class, () -> subject.execute(deviceId, commandId, userId, args));
 
         verify(commandExecutionRepository, never()).save(any());
     }
@@ -190,8 +188,8 @@ class CommandExecutionServiceImplTest {
         when(commandRepository.findByDeviceIdAndCommandId(deviceId, commandId)).thenReturn(Optional.of(command));
         when(userService.getUser(userId)).thenThrow(new UserNotFoundException(userId));
 
-        assertThrows(UserNotFoundException.class,
-                () -> service().execute(deviceId, commandId, userId, args));
+        CommandExecutionServiceImpl subject = service();
+        assertThrows(UserNotFoundException.class, () -> subject.execute(deviceId, commandId, userId, args));
 
         verify(commandExecutionRepository, never()).save(any());
     }
@@ -225,7 +223,8 @@ class CommandExecutionServiceImplTest {
     void findJournalThrowsWhenDeviceDoesNotExist() {
         when(deviceService.findById(deviceId)).thenThrow(new DeviceNotFoundException(deviceId));
 
-        assertThrows(DeviceNotFoundException.class, () -> service().findJournal(deviceId, null));
+        CommandExecutionServiceImpl subject = service();
+        assertThrows(DeviceNotFoundException.class, () -> subject.findJournal(deviceId, null));
 
         verifyNoInteractions(commandExecutionRepository);
     }
@@ -242,7 +241,8 @@ class CommandExecutionServiceImplTest {
     void findByIdThrowsWhenExecutionNotFound() {
         when(commandExecutionRepository.findByIdAndDeviceId(executionId, deviceId)).thenReturn(Optional.empty());
 
-        assertThrows(CommandExecutionNotFoundException.class, () -> service().findById(deviceId, executionId));
+        CommandExecutionServiceImpl subject = service();
+        assertThrows(CommandExecutionNotFoundException.class, () -> subject.findById(deviceId, executionId));
     }
 
     @Test
@@ -262,8 +262,8 @@ class CommandExecutionServiceImplTest {
         CommandExecution execution = storedExecution(ExecutionStatus.SUCCESS);
         when(commandExecutionRepository.findByIdAndDeviceId(executionId, deviceId)).thenReturn(Optional.of(execution));
 
-        assertThrows(InvalidStateTransitionException.class,
-                () -> service().changeStatus(deviceId, executionId, ExecutionStatus.RUNNING));
+        CommandExecutionServiceImpl subject = service();
+        assertThrows(InvalidStateTransitionException.class, () -> subject.changeStatus(deviceId, executionId, ExecutionStatus.RUNNING));
         assertEquals(ExecutionStatus.SUCCESS, execution.getStatus());
     }
 
@@ -271,8 +271,8 @@ class CommandExecutionServiceImplTest {
     void changeStatusThrowsWhenExecutionNotFound() {
         when(commandExecutionRepository.findByIdAndDeviceId(executionId, deviceId)).thenReturn(Optional.empty());
 
-        assertThrows(CommandExecutionNotFoundException.class,
-                () -> service().changeStatus(deviceId, executionId, ExecutionStatus.TIMEOUT));
+        CommandExecutionServiceImpl subject = service();
+        assertThrows(CommandExecutionNotFoundException.class, () -> subject.changeStatus(deviceId, executionId, ExecutionStatus.TIMEOUT));
     }
 
     @Test
@@ -289,7 +289,8 @@ class CommandExecutionServiceImplTest {
     void deleteThrowsWhenExecutionNotFound() {
         when(commandExecutionRepository.findByIdAndDeviceId(executionId, deviceId)).thenReturn(Optional.empty());
 
-        assertThrows(CommandExecutionNotFoundException.class, () -> service().delete(deviceId, executionId));
+        CommandExecutionServiceImpl subject = service();
+        assertThrows(CommandExecutionNotFoundException.class, () -> subject.delete(deviceId, executionId));
 
         verify(commandExecutionRepository, never()).delete(any());
     }

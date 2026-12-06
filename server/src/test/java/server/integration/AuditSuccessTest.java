@@ -39,7 +39,7 @@ class AuditSuccessTest {
     }
 
     @Test
-    void createDevice_ShouldWriteAuditRowWithUserArgsResultAndTime() throws Exception {
+    void createDeviceShouldWriteAuditRowWithUserArgsResultAndTime() throws Exception {
         String ownerToken = bearerToken(SeedData.OWNER_EMAIL);
         UUID ownerId = userId(SeedData.OWNER_EMAIL);
 
@@ -58,7 +58,7 @@ class AuditSuccessTest {
     }
 
     @Test
-    void registerUser_ShouldHidePasswordAndRecordAnonymous() throws Exception {
+    void registerUserShouldHidePasswordAndRecordAnonymous() throws Exception {
         String password = "Secr3tPassw0rd";
         String email = "audit-" + UUID.randomUUID() + "@example.com";
 
@@ -75,7 +75,7 @@ class AuditSuccessTest {
     }
 
     @Test
-    void executeCommand_ShouldWriteAuditRow() throws Exception {
+    void executeCommandShouldWriteAuditRow() throws Exception {
         String ownerToken = bearerToken(SeedData.OWNER_EMAIL);
         UUID ownerId = userId(SeedData.OWNER_EMAIL);
         UUID deviceId = createDevice(ownerToken, ownerId, "Audit Execution Lamp");
@@ -95,7 +95,7 @@ class AuditSuccessTest {
     }
 
     @Test
-    void renameDevice_ShouldWriteAuditRowWithStringAction() throws Exception {
+    void renameDeviceShouldWriteAuditRowWithStringAction() throws Exception {
         String ownerToken = bearerToken(SeedData.OWNER_EMAIL);
         UUID ownerId = userId(SeedData.OWNER_EMAIL);
         UUID deviceId = createDevice(ownerToken, ownerId, "Audit Rename Lamp");
@@ -113,7 +113,7 @@ class AuditSuccessTest {
     }
 
     @Test
-    void readRequest_ShouldNotCreateAuditRow() throws Exception {
+    void readRequestShouldNotCreateAuditRow() throws Exception {
         String ownerToken = bearerToken(SeedData.OWNER_EMAIL);
 
         mockMvc.perform(get("/api/devices")

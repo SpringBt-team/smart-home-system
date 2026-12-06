@@ -39,7 +39,7 @@ class CacheQueryCountTest {
     private EntityManagerFactory entityManagerFactory;
 
     @Test
-    void deviceList_ShouldHitDatabaseOnceAndReloadAfterRename() throws Exception {
+    void deviceListShouldHitDatabaseOnceAndReloadAfterRename() throws Exception {
         Statistics statistics = entityManagerFactory.unwrap(SessionFactory.class).getStatistics();
         statistics.setStatisticsEnabled(true);
         statistics.clear();
@@ -63,7 +63,7 @@ class CacheQueryCountTest {
     }
 
     @Test
-    void journal_ShouldHitDatabaseOnceAndReloadAfterExecution() throws Exception {
+    void journalShouldHitDatabaseOnceAndReloadAfterExecution() throws Exception {
         Statistics statistics = entityManagerFactory.unwrap(SessionFactory.class).getStatistics();
         statistics.setStatisticsEnabled(true);
         statistics.clear();

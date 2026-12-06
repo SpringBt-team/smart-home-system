@@ -51,8 +51,7 @@ class ProblemDetailSecurityHandlersTest {
                 "Недостатньо прав для виконання цієї операції.");
     }
 
-    private void assertProblemResponse(MockHttpServletResponse response, int status, String title, String detail)
-            throws IOException {
+    private void assertProblemResponse(MockHttpServletResponse response, int status, String title, String detail) {
         assertEquals(status, response.getStatus());
         assertEquals("application/problem+json", response.getContentType().split(";", 2)[0]);
         assertEquals("UTF-8", response.getCharacterEncoding());

@@ -31,7 +31,7 @@ class UserCrudTest {
     private JdbcClient jdbc;
 
     @Test
-    void crud_ShouldPersistEachOperationAndHashPassword() throws Exception {
+    void crudShouldPersistEachOperationAndHashPassword() throws Exception {
         String token = bearerToken(SeedData.OWNER_EMAIL);
         String email = "crud-user@example.com";
         String password = "Passw0rd456";
@@ -82,7 +82,7 @@ class UserCrudTest {
     }
 
     @Test
-    void registrationFailures_ShouldNotChangeUserCount() throws Exception {
+    void registrationFailuresShouldNotChangeUserCount() throws Exception {
         int initialCount = userCount();
 
         mockMvc.perform(post("/api/users")
@@ -105,7 +105,7 @@ class UserCrudTest {
     }
 
     @Test
-    void unknownUserOperations_ShouldReturnNotFoundWithoutChangingUserCount() throws Exception {
+    void unknownUserOperationsShouldReturnNotFoundWithoutChangingUserCount() throws Exception {
         String token = bearerToken(SeedData.OWNER_EMAIL);
         UUID unknownId = UUID.randomUUID();
         int initialCount = userCount();

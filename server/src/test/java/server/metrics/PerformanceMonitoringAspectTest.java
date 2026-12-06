@@ -33,7 +33,7 @@ class PerformanceMonitoringAspectTest {
     }
 
     @Test
-    void recordExecutionTime_WhenResultIsCollection_ShouldRecordTimerAndResultSize() throws Throwable {
+    void recordExecutionTimeWhenResultIsCollectionShouldRecordTimerAndResultSize() throws Throwable {
         when(joinPoint.proceed()).thenReturn(List.of("a", "b", "c"));
 
         Object result = aspect.recordExecutionTime(joinPoint, null);
@@ -47,7 +47,7 @@ class PerformanceMonitoringAspectTest {
     }
 
     @Test
-    void recordExecutionTime_WhenResultIsNotCollection_ShouldRecordOnlyTimer() throws Throwable {
+    void recordExecutionTimeWhenResultIsNotCollectionShouldRecordOnlyTimer() throws Throwable {
         when(joinPoint.proceed()).thenReturn("single");
 
         aspect.recordExecutionTime(joinPoint, null);
@@ -57,7 +57,7 @@ class PerformanceMonitoringAspectTest {
     }
 
     @Test
-    void recordExecutionTime_WhenTargetThrows_ShouldRecordTimerAndRethrow() throws Throwable {
+    void recordExecutionTimeWhenTargetThrowsShouldRecordTimerAndRethrow() throws Throwable {
         IllegalStateException failure = new IllegalStateException("boom");
         when(joinPoint.proceed()).thenThrow(failure);
 
@@ -68,5 +68,8 @@ class PerformanceMonitoringAspectTest {
     }
 
     static class SampleService {
+        List<String> findAll() {
+            return List.of("a", "b", "c");
+        }
     }
 }

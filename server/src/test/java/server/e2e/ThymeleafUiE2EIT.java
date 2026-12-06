@@ -12,7 +12,7 @@ class ThymeleafUiE2EIT extends BrowserTestSupport {
     private static final String ARGS_SCHEMA = "{\"type\":\"object\"}";
 
     @Test
-    void owner_ShouldAddDeviceThroughForm() {
+    void ownerShouldAddDeviceThroughForm() {
         loginAs(SeedData.OWNER_EMAIL);
         DevicePages devices = new DevicePages(page);
 
@@ -23,7 +23,7 @@ class ThymeleafUiE2EIT extends BrowserTestSupport {
     }
 
     @Test
-    void owner_ShouldAddCommandAndSeeDuplicateError() {
+    void ownerShouldAddCommandAndSeeDuplicateError() {
         loginAs(SeedData.OWNER_EMAIL);
         DevicePages devices = new DevicePages(page);
         devices.openDetails(SeedData.SEED_DEVICE_NAME);
@@ -39,7 +39,7 @@ class ThymeleafUiE2EIT extends BrowserTestSupport {
     }
 
     @Test
-    void owner_ShouldSeeAddCommandSection_ButGuestDoesNot() {
+    void ownerShouldSeeAddCommandSectionButGuestDoesNot() {
         loginAs(SeedData.OWNER_EMAIL);
         DevicePages devices = new DevicePages(page);
         devices.openDetails(SeedData.SEED_DEVICE_NAME);

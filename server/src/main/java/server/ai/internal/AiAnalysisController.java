@@ -21,20 +21,17 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 import server.ai.AiAnalysis;
+import server.ai.AiAnalysisResponse;
 import server.ai.ImageAnalysisService;
-import server.ai.UnsupportedImageFormatException;
+import server.ai.ImageSignature;
 import server.openapi.BadRequestResponse;
 
 import java.io.IOException;
-import java.util.Arrays;
 
 @RestController
 @Tag(name = "AI-аналіз", description = "Аналіз фото пристрою для реєстрації та історія аналізів")
 @RequestMapping("/ai/analyses")
 class AiAnalysisController {
-
-    private static final byte[] JPEG_SIGNATURE = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF};
-    private static final byte[] PNG_SIGNATURE = {(byte) 0x89, 0x50, 0x4E, 0x47};
 
     private final ImageAnalysisService service;
 
@@ -69,16 +66,6 @@ class AiAnalysisController {
         if (file.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Файл порожній");
         }
-        String contentType = file.getContentType();
-        boolean jpeg = MediaType.IMAGE_JPEG_VALUE.equals(contentType) && startsWith(image, JPEG_SIGNATURE);
-        boolean png = MediaType.IMAGE_PNG_VALUE.equals(contentType) && startsWith(image, PNG_SIGNATURE);
-        if (!jpeg && !png) {
-            throw new UnsupportedImageFormatException(file.getOriginalFilename());
-        }
-    }
-
-    private static boolean startsWith(byte[] data, byte[] signature) {
-        return data.length >= signature.length
-                && Arrays.equals(data, 0, signature.length, signature, 0, signature.length);
+        ImageSignature.requireJpegOrPng(file.getOriginalFilename(), file.getContentType(), image);
     }
 }

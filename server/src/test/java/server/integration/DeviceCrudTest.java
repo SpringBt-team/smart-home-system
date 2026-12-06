@@ -31,7 +31,7 @@ class DeviceCrudTest {
     private JdbcClient jdbc;
 
     @Test
-    void crud_ShouldPersistDevicesWithAndWithoutOwnerAndSupportFiltering() throws Exception {
+    void crudShouldPersistDevicesWithAndWithoutOwnerAndSupportFiltering() throws Exception {
         String token = bearerToken();
         UUID ownerId = userId(SeedData.OWNER_EMAIL);
 
@@ -101,7 +101,7 @@ class DeviceCrudTest {
     }
 
     @Test
-    void invalidDeviceCreation_ShouldReturnBadRequestWithoutChangingRowCounts() throws Exception {
+    void invalidDeviceCreationShouldReturnBadRequestWithoutChangingRowCounts() throws Exception {
         String token = bearerToken();
         UUID ownerId = userId(SeedData.OWNER_EMAIL);
         int initialDeviceCount = deviceCount();
@@ -125,7 +125,7 @@ class DeviceCrudTest {
     }
 
     @Test
-    void unknownDeviceOperations_ShouldReturnNotFoundWithoutChangingRowCounts() throws Exception {
+    void unknownDeviceOperationsShouldReturnNotFoundWithoutChangingRowCounts() throws Exception {
         String token = bearerToken();
         UUID unknownId = UUID.randomUUID();
         int initialDeviceCount = deviceCount();

@@ -29,7 +29,7 @@ class CorrelationTraceAspectTest {
     }
 
     @Test
-    void manageTraceId_WhenNoTraceId_ShouldGenerateShortIdDuringCallAndRemoveAfter() throws Throwable {
+    void manageTraceIdWhenNoTraceIdShouldGenerateShortIdDuringCallAndRemoveAfter() throws Throwable {
         List<String> seen = new ArrayList<>();
         when(joinPoint.proceed()).thenAnswer(invocation -> {
             seen.add(MDC.get(TRACE_KEY));
@@ -44,7 +44,7 @@ class CorrelationTraceAspectTest {
     }
 
     @Test
-    void manageTraceId_WhenTraceIdExists_ShouldKeepItAndNotRemoveIt() throws Throwable {
+    void manageTraceIdWhenTraceIdExistsShouldKeepItAndNotRemoveIt() throws Throwable {
         MDC.put(TRACE_KEY, "existing1");
         List<String> seen = new ArrayList<>();
         when(joinPoint.proceed()).thenAnswer(invocation -> {
@@ -59,7 +59,7 @@ class CorrelationTraceAspectTest {
     }
 
     @Test
-    void manageTraceId_WhenCallsAreNested_ShouldShareOneIdAndInnerCallMustNotClearIt() throws Throwable {
+    void manageTraceIdWhenCallsAreNestedShouldShareOneIdAndInnerCallMustNotClearIt() throws Throwable {
         ProceedingJoinPoint inner = mock(ProceedingJoinPoint.class);
         List<String> seen = new ArrayList<>();
         when(inner.proceed()).thenAnswer(invocation -> {
@@ -80,7 +80,7 @@ class CorrelationTraceAspectTest {
     }
 
     @Test
-    void manageTraceId_WhenTargetThrows_ShouldRemoveTraceIdAndRethrow() throws Throwable {
+    void manageTraceIdWhenTargetThrowsShouldRemoveTraceIdAndRethrow() throws Throwable {
         IllegalStateException failure = new IllegalStateException("boom");
         when(joinPoint.proceed()).thenThrow(failure);
 
@@ -90,7 +90,7 @@ class CorrelationTraceAspectTest {
     }
 
     @Test
-    void aspectOrder_ShouldRunTraceFirstThenMonitoringThenAudit() {
+    void aspectOrderShouldRunTraceFirstThenMonitoringThenAudit() {
         int trace = orderOf(CorrelationTraceAspect.class);
         int monitoring = orderOf(PerformanceMonitoringAspect.class);
         int audit = orderOf(AuditLoggingAspect.class);

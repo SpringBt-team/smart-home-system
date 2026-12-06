@@ -45,7 +45,7 @@ class CommandControllerTest {
         ReflectionTestUtils.setField(device, "id", deviceId);
         Command command = new Command(device, "set_brightness", "{}", RequiredRole.GUEST, now);
         ReflectionTestUtils.setField(command, "id", commandId);
-        when(commandService.create(eq(deviceId), eq("set_brightness"), eq("{}"), eq(RequiredRole.GUEST)))
+        when(commandService.create(deviceId, "set_brightness", "{}", RequiredRole.GUEST))
             .thenReturn(CommandResponse.from(command));
         mockMvc.perform(post("/api/devices/{deviceId}/commands", deviceId)
             .contentType(MediaType.APPLICATION_JSON)

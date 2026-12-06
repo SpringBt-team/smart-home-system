@@ -28,8 +28,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @ExtendWith(OutputCaptureExtension.class)
 class LogLevelChangeTest {
 
+    private static final String LOGGER_NAME = "server.executions";
+
     private static final String EMPTY_SCHEMA = "{\"type\":\"object\",\"additionalProperties\":false}";
-    private static final String LOGGER_PATH = "/actuator/loggers/server.executions";
     private static final String DEBUG_MESSAGE = "Виконання команди";
 
     @Autowired
@@ -45,7 +46,7 @@ class LogLevelChangeTest {
     private String adminPassword;
 
     @Test
-    void changeLevelToDebug_ShouldMakeDiagnosticMessagesAppear(CapturedOutput output) throws Exception {
+    void changeLevelToDebugShouldMakeDiagnosticMessagesAppear(CapturedOutput output) throws Exception {
         String ownerToken = bearerToken();
         UUID ownerId = userId(SeedData.OWNER_EMAIL);
         UUID deviceId = createDevice(ownerToken, ownerId, "Log Level Lamp");
@@ -56,7 +57,7 @@ class LogLevelChangeTest {
             assertThat(output.getOut()).doesNotContain(DEBUG_MESSAGE);
 
             changeLevel("{\"configuredLevel\":\"DEBUG\"}");
-            mockMvc.perform(get(LOGGER_PATH).with(httpBasic(adminUsername, adminPassword)))
+            mockMvc.perform(get("/actuator/loggers/{name}", LOGGER_NAME).with(httpBasic(adminUsername, adminPassword)))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.configuredLevel").value("DEBUG"));
 
@@ -69,19 +70,19 @@ class LogLevelChangeTest {
     }
 
     @Test
-    void changeLevel_WhenAnonymous_ShouldReturnUnauthorizedAndKeepLevel() throws Exception {
-        mockMvc.perform(post(LOGGER_PATH)
+    void changeLevelWhenAnonymousShouldReturnUnauthorizedAndKeepLevel() throws Exception {
+        mockMvc.perform(post("/actuator/loggers/{name}", LOGGER_NAME)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"configuredLevel\":\"DEBUG\"}"))
                 .andExpect(status().isUnauthorized());
 
-        mockMvc.perform(get(LOGGER_PATH).with(httpBasic(adminUsername, adminPassword)))
+        mockMvc.perform(get("/actuator/loggers/{name}", LOGGER_NAME).with(httpBasic(adminUsername, adminPassword)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.effectiveLevel").value("INFO"));
     }
 
     private void changeLevel(String body) throws Exception {
-        mockMvc.perform(post(LOGGER_PATH)
+        mockMvc.perform(post("/actuator/loggers/{name}", LOGGER_NAME)
                         .with(httpBasic(adminUsername, adminPassword))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))

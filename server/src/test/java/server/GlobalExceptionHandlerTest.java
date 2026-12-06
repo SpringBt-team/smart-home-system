@@ -4,16 +4,20 @@ import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import server.support.IntegrationTest;
 import server.support.SeedData;
 import server.users.UserService;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
@@ -29,6 +33,25 @@ class GlobalExceptionHandlerTest {
 
     @Autowired
     private UserService userService;
+
+    @Test
+    void missingFilePartUsesProjectFormat() throws Exception {
+        mockMvc.perform(multipart("/api/ai/analyses")
+                        .header(HttpHeaders.AUTHORIZATION, bearerToken()))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.title").value("Відсутня частина запиту"))
+                .andExpect(jsonPath("$.detail").value("Обов'язкова частина 'file' відсутня"));
+    }
+
+    @Test
+    void tooLargeUploadReturnsPayloadTooLargeInProjectFormat() {
+        ResponseEntity<Object> response = new GlobalExceptionHandler().handleMaxUploadSizeExceededException(
+                new MaxUploadSizeExceededException(8 * 1024 * 1024), new HttpHeaders(),
+                HttpStatus.PAYLOAD_TOO_LARGE, null);
+
+        assertEquals(413, response.getStatusCode().value());
+        assertEquals("Файл занадто великий", ((ProblemDetail) response.getBody()).getTitle());
+    }
 
     @Test
     void validationErrorUsesProjectFormatWithFieldErrors() throws Exception {

@@ -54,7 +54,7 @@ class DeviceAccessServiceTest {
         User guest = user("guest@example.com");
         when(deviceRepository.findByIdWithAccesses(deviceId)).thenReturn(Optional.of(device));
         when(userService.getUserByEmail("guest@example.com")).thenReturn(guest);
-        when(accessRepository.existsByDeviceIdAndUser_Id(deviceId, guest.getId())).thenReturn(false);
+        when(accessRepository.existsByDeviceIdAndUserId(deviceId, guest.getId())).thenReturn(false);
         when(userService.getUser(owner.getId())).thenReturn(owner);
         when(deviceRepository.save(device)).thenReturn(device);
 
@@ -74,10 +74,12 @@ class DeviceAccessServiceTest {
         User guest = user("guest@example.com");
         when(deviceRepository.findByIdWithAccesses(deviceId)).thenReturn(Optional.of(device(deviceId, "Лампа")));
         when(userService.getUserByEmail("guest@example.com")).thenReturn(guest);
-        when(accessRepository.existsByDeviceIdAndUser_Id(deviceId, guest.getId())).thenReturn(true);
+        when(accessRepository.existsByDeviceIdAndUserId(deviceId, guest.getId())).thenReturn(true);
 
+        DeviceAccessService subject = service();
+        UUID grantedById = UUID.randomUUID();
         assertThrows(AccessAlreadyGrantedException.class,
-                () -> service().grant(deviceId, "guest@example.com", AccessRole.GUEST, UUID.randomUUID()));
+                () -> subject.grant(deviceId, "guest@example.com", AccessRole.GUEST, grantedById));
 
         verify(eventPublisher, never()).publishEvent(any(Object.class));
         verify(deviceRepository, never()).save(any());

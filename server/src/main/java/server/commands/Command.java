@@ -24,7 +24,8 @@ public class Command{
     RequiredRole requiredRole;
     Instant createdAt;
 
-    public Command() {}
+    protected Command() {
+    }
 
     public Command(Device device, String name, String argsSchema, RequiredRole requiredRole, Instant createdAt) {
         this.device = device;

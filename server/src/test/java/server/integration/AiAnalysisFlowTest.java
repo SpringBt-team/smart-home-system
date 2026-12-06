@@ -46,7 +46,7 @@ class AiAnalysisFlowTest {
     }
 
     @Test
-    void upload_ShouldSaveAnalysisRow() throws Exception {
+    void uploadShouldSaveAnalysisRow() throws Exception {
         stub.setResponseJson("""
                 {"deviceType":"LAMP","suggestedName":"Настільна лампа","summary":"Лампа з білим абажуром."}
                 """);
@@ -77,7 +77,7 @@ class AiAnalysisFlowTest {
     }
 
     @Test
-    void upload_WhenModelFails_ShouldSaveFallback() throws Exception {
+    void uploadWhenModelFailsShouldSaveFallback() throws Exception {
         stub.setFailure(new IllegalStateException("stub model failure"));
 
         MvcResult result = mockMvc.perform(multipart(ANALYSES_URL)
@@ -97,7 +97,7 @@ class AiAnalysisFlowTest {
     }
 
     @Test
-    void upload_WhenUnknownDeviceType_ShouldStoreUnknown() throws Exception {
+    void uploadWhenUnknownDeviceTypeShouldStoreUnknown() throws Exception {
         stub.setResponseJson("""
                 {"deviceType":"TOASTER","suggestedName":"Тостер","summary":"На фото тостер."}
                 """);
@@ -115,7 +115,7 @@ class AiAnalysisFlowTest {
     }
 
     @Test
-    void upload_WhenUnsupportedFormat_ShouldReturn415() throws Exception {
+    void uploadWhenUnsupportedFormatShouldReturn415() throws Exception {
         mockMvc.perform(multipart(ANALYSES_URL)
                         .file(new MockMultipartFile("file", "notes.txt", "text/plain", "plain text".getBytes()))
                         .header(HttpHeaders.AUTHORIZATION, bearerToken()))
@@ -132,7 +132,7 @@ class AiAnalysisFlowTest {
     }
 
     @Test
-    void history_ShouldPaginate() throws Exception {
+    void historyShouldPaginate() throws Exception {
         String token = bearerToken();
         upload(token);
         upload(token);
@@ -157,7 +157,7 @@ class AiAnalysisFlowTest {
     }
 
     @Test
-    void upload_WithoutToken_ShouldReturn401() throws Exception {
+    void uploadWithoutTokenShouldReturn401() throws Exception {
         mockMvc.perform(multipart(ANALYSES_URL).file(pngFile()))
                 .andExpect(status().isUnauthorized());
 

@@ -2,7 +2,7 @@
 <html xmlns:th="http://www.thymeleaf.org"
       xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
       lang="uk" th:fragment="layout(title, content)">
-<head th:replace="~{fragments/layout :: siteHead(${title})}"></head>
+<head th:replace="~{fragments/layout :: siteHead(${title})}"><title>Smart Home</title></head>
 <body>
     <header th:replace="~{fragments/layout :: siteHeader}"></header>
     <div class="page container">

@@ -25,7 +25,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @ExtendWith(OutputCaptureExtension.class)
 class TraceIdLoggingTest {
 
-    private static final String LOGGER_PATH = "/actuator/loggers/server.executions";
+    private static final String LOGGER_NAME = "server.executions";
+
     private static final String DEBUG_MESSAGE = "Виконання команди";
 
     @Autowired
@@ -41,7 +42,7 @@ class TraceIdLoggingTest {
     private String adminPassword;
 
     @Test
-    void request_ShouldPrintTraceIdInServiceLogLinesAndClearItAfterwards(CapturedOutput output) throws Exception {
+    void requestShouldPrintTraceIdInServiceLogLinesAndClearItAfterwards(CapturedOutput output) throws Exception {
         ApiScenario scenario = new ApiScenario(mockMvc, jdbc);
         String token = scenario.ownerToken();
         UUID ownerId = scenario.ownerId();
@@ -62,7 +63,7 @@ class TraceIdLoggingTest {
     }
 
     private void changeLevel(String body) throws Exception {
-        mockMvc.perform(post(LOGGER_PATH)
+        mockMvc.perform(post("/actuator/loggers/{name}", LOGGER_NAME)
                         .with(httpBasic(adminUsername, adminPassword))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))

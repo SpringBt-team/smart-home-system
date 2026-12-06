@@ -70,12 +70,12 @@ public class User implements UserDetails {
 
     @Override
     public String getUsername(){
-        return email;
+        return getEmail();
     }
 
     @Override
     public String getPassword(){
-        return passwordHash;
+        return getPasswordHash();
     }
 
     @Override

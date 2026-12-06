@@ -7,6 +7,7 @@ import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import server.devices.DeviceResponse;
 import server.devices.DeviceService;
@@ -14,6 +15,7 @@ import server.devices.DeviceType;
 import server.users.UserService;
 
 import java.security.Principal;
+import java.util.Arrays;
 import java.util.UUID;
 
 @Controller
@@ -28,8 +30,14 @@ class DeviceFormController {
     }
 
     @GetMapping("/devices/new")
-    String form(Model model) {
-        model.addAttribute("form", new CreateDeviceForm(null, null));
+    String form(@RequestParam(required = false) String name,
+                @RequestParam(required = false) String type,
+                Model model) {
+        DeviceType suggestedType = Arrays.stream(DeviceType.values())
+                .filter(candidate -> candidate.name().equals(type))
+                .findFirst()
+                .orElse(null);
+        model.addAttribute("form", new CreateDeviceForm(name, suggestedType));
         model.addAttribute("types", DeviceType.values());
         return "devices/new";
     }

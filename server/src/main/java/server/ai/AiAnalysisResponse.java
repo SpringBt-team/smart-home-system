@@ -1,13 +1,12 @@
-package server.ai.internal;
+package server.ai;
 
 import io.swagger.v3.oas.annotations.media.Schema;
-import server.ai.AiAnalysis;
 
 import java.time.Instant;
 import java.util.UUID;
 
 @Schema(description = "Результат AI-аналізу фото пристрою")
-record AiAnalysisResponse(
+public record AiAnalysisResponse(
         @Schema(description = "Ідентифікатор аналізу", example = "3fa85f64-5717-4562-b3fc-2c963f66afa6")
         UUID id,
 
@@ -34,7 +33,7 @@ record AiAnalysisResponse(
 
         @Schema(description = "Момент аналізу (UTC)", example = "2026-12-02T12:00:00Z")
         Instant createdAt) {
-    static AiAnalysisResponse from(AiAnalysis analysis) {
+    public static AiAnalysisResponse from(AiAnalysis analysis) {
         return new AiAnalysisResponse(analysis.getId(), analysis.getFileName(), analysis.getContentType(),
                 analysis.getDeviceType(), analysis.getSuggestedName(), analysis.getSummary(),
                 analysis.isFallback(), analysis.getProcessingTimeMs(), analysis.getCreatedAt());
