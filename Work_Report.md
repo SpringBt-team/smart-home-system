@@ -204,3 +204,17 @@
     - Написав інтеграційні тести фонових задач: `ScheduledTasksTest` (у планувальнику зареєстровано шість задач пакета `server.scheduling`, три задачі `@Scheduled` пишуть очікувані рядки) і `ShedLockTasksTest` (замок із двох «вузлів», очищення старих виконань, добова статистика без дублів, звіт про пристрої без власника) (PR #173)
 - Мошенський Олег:
     - Реалізував три фонові задачі під `@SchedulerLock`: очищення старих виконань, добову статистику виконань у `execution_daily_stats` і звіт про пристрої без власника (PR #170)
+
+
+# Звіт за 13 групове завдання
+Докладний звіт із прикладами запитів і відповідей, результатами тестів і таблицею розподілу задач: `reports/Report_Lab13.md`.
+- Малій Олександра:
+    - Підключила Spring AI (BOM `spring-ai-bom:2.1.0`, стартер Ollama), налаштувала адресу й модель через `OLLAMA_URL` та `OLLAMA_MODEL`, підняла ліміти multipart до 10 МБ, додала Record `ImageAnalysisResult` і `AiConfiguration` зі спільним `ChatClient` та системним промптом (PR #185)
+    - Додала сутність `AiAnalysis` (таблиця `ai_analyses`) і `AiAnalysisRepository` на Spring Data JPA; пагінація історії через `findAll(Pageable)` (PR #186)
+    - Перевірила ендпоінти через `curl.exe` в терміналі VS Code із реальною vision-моделлю `gemma3:4b` (розпізнавання фото чайника) і без Ollama (fallback), `415` для `.txt` і підробленого типу, `400`, `401`, історія з пагінацією; підготувала звіт `reports/Report_Lab13.md` зі знімками терміналу й розподілом задач, провела рев'ю й злиття PR #187 і #189
+- Олійник Діана:
+    - Написала заглушку `StubChatModel` і `StubChatModelConfiguration` (`@Primary`-бін у `src/test`) та інтеграційний тест `AiAnalysisFlowTest` із шести сценаріїв: збереження аналізу, fallback при помилці моделі, невідомий тип пристрою, `415`/`400` для невалідних файлів, пагінація історії, `401` без токена; додала очищення `ai_analyses` у `reset-data.sql` (PR #189)
+- Забіяка Денис:
+    - Реалізував `AiAnalysisController`: `POST /api/ai/analyses` (порожній файл `400`, формат за `Content-Type` і сигнатурою байтів, інакше `415`) та `GET` з пагінацією через `PagedModel`; додав `AiAnalysisResponse`, `UnsupportedImageFormatException` з обробником у `GlobalExceptionHandler` і `spring.ai.retry.max-attempts=0`, щоб fallback без Ollama повертався одразу (PR #187)
+- Мошенський Олег:
+    - Реалізував `ImageAnalysisService` і `ImageAnalysisServiceImpl`: зображення передається в `ChatClient` через `.media(...)`, відповідь мапиться в `ImageAnalysisResult` через `.entity(...)`; при помилці моделі зберігається резервне значення з `fallback = true`, невідомий `deviceType` замінюється на `UNKNOWN`, вимірюється час обробки (PR #188)
