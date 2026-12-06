@@ -181,6 +181,7 @@
 | `GET /actuator/info` | публічний | `app.*` (назва, опис, стек), `build.*` (версія та час збірки) |
 | `GET /actuator/metrics` | `ADMIN` (HTTP Basic) | перелік метрик і значення за іменем |
 | `GET`/`POST /actuator/loggers/{logger}` | `ADMIN` (HTTP Basic) | перегляд і зміна рівня логування без перезапуску |
+| `POST /actuator/executionexport` | `ADMIN` (HTTP Basic) | запуск Spring Batch-експорту журналу виконань у CSV (розділ нижче) |
 
 Решта endpoint не відкрита. Пароль адміністратора задає змінна `ACTUATOR_ADMIN_PASSWORD` (у профілі `dev` має типове значення).
 
@@ -203,6 +204,26 @@ curl.exe -u admin:<ACTUATOR_ADMIN_PASSWORD> http://localhost:8080/actuator/metri
 Дивитися метрики: `GET /actuator/metrics` показує імена, `GET /actuator/metrics/{ім'я}` значення (у браузері з'явиться вікно логіну admin); конкретну пару можна відфільтрувати, наприклад `?tag=method:findAll`.
 
 Кожен рядок журналу має ідентифікатор запиту: `[%X{traceId}]` у шаблоні `logback-spring.xml`. Його створює аспект `CorrelationTraceAspect` (MDC, ключ `traceId`, 8 символів) на вході в контролер або сервіс і прибирає на виході; вкладені виклики використовують той самий ідентифікатор. Порядок аспектів: трасування (`@Order(1)`), метрики (`@Order(2)`), аудит (`@Order(3)`).
+
+### Пакетна обробка: експорт журналу виконань (Spring Batch)
+
+Адміністратор на вимогу вивантажує журнал виконаних команд за період у CSV. Задача `exportExecutionsJob` (модуль `server.exports`) запускається синхронно через власний Actuator endpoint, тож доступ до нього має лише `ADMIN` (HTTP Basic), як і до решти службових endpoint:
+
+```powershell
+curl.exe -u admin:<ACTUATOR_ADMIN_PASSWORD> -X POST -H "Content-Type: application/json" -d '{"from":"2026-03-01","to":"2026-03-31"}' http://localhost:8080/actuator/executionexport
+```
+
+Відповідь містить `status`, лічильники `readCount`, `writtenCount`, `filteredCount`, `commitCount` і шлях до файлу `exports/executions_<from>_<to>.csv` (каталог задає `smarthome.export.directory`, у `.gitignore`). Період береться за `requested_at`, обидві дати включно (UTC). Якщо `from` пізніше за `to` або параметрів немає, повертається `400`.
+
+Структура задачі (chunk-oriented step, розмір chunk 1000):
+
+| Компонент | Реалізація | Що робить |
+|---|---|---|
+| Reader | `JdbcPagingItemReader` | читає журнал сторінками по 1000 рядків (з'єднання команди, пристрою й користувача в одному запиті), сортування `requested_at, id`; у пам'ять усе не завантажується |
+| Processor | `ExecutionCsvRowProcessor` | відкидає виконання без `completed_at` (повертає `null`, це `filterCount`), рахує `duration_ms` |
+| Writer | `FlatFileItemWriter` | пише CSV з заголовком `id,device,command,user,status,requested_at,completed_at,duration_ms`; повторний запуск за той самий період перезаписує файл |
+
+Стан запусків зберігає `JobRepository` у таблицях `BATCH_*` (DDL у `schema.sql`, `spring.batch.jdbc.initialize-schema=never`). Кожен запуск має унікальний параметр `runId`, тому ту саму задачу можна запускати повторно. Автозапуск вимкнено (`spring.batch.job.enabled=false`). Метрики запусків і кроків з'являються в `/actuator/metrics` з префіксом `spring.batch.`.
 
 ## 9. REST API
 
