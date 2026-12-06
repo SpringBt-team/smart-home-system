@@ -1,6 +1,11 @@
 plugins {
     id 'org.springframework.boot' version '4.1.1'
     id 'io.spring.dependency-management' version '1.1.6'
+    id 'jacoco'
+}
+
+jacoco {
+    toolVersion = '0.8.14'
 }
 
 dependencyManagement {
@@ -85,6 +90,19 @@ tasks.register('e2eTest', Test) {
 
 tasks.named('check') {
     dependsOn tasks.named('e2eTest')
+}
+
+tasks.named('jacocoTestReport') {
+    dependsOn tasks.named('test')
+    executionData.setFrom(layout.buildDirectory.file('jacoco/test.exec'))
+    reports {
+        xml.required = true
+        html.required = true
+    }
+}
+
+tasks.named('test') {
+    finalizedBy tasks.named('jacocoTestReport')
 }
 
 tasks.register('installPlaywright', JavaExec) {
