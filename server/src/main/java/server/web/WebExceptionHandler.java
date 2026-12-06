@@ -19,9 +19,8 @@ class WebExceptionHandler {
         response.sendError(HttpStatus.NOT_FOUND.value());
     }
 
-    @ExceptionHandler(Exception.class)
-    @SuppressWarnings("java:S112")
-    void rethrow(Exception exception) throws Exception {
+    @ExceptionHandler(RuntimeException.class)
+    void rethrow(RuntimeException exception) {
         throw exception;
     }
 }
