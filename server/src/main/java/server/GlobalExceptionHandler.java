@@ -18,6 +18,8 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 import server.ai.UnsupportedImageFormatException;
@@ -145,7 +147,23 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     protected ResponseEntity<Object> handleHttpRequestMethodNotSupported(HttpRequestMethodNotSupportedException ex,
             HttpHeaders headers, HttpStatusCode status, WebRequest request) {
         ProblemDetail problemDetail = problemDetail(HttpStatus.METHOD_NOT_ALLOWED, "Метод не підтримується",
-                ex.getMessage(), ex);
+                "Метод '" + ex.getMethod() + "' не підтримується для цього маршруту", ex);
+        return handleExceptionInternal(ex, problemDetail, headers, status, request);
+    }
+
+    @Override
+    protected ResponseEntity<Object> handleMaxUploadSizeExceededException(MaxUploadSizeExceededException ex,
+            HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        ProblemDetail problemDetail = problemDetail(HttpStatus.PAYLOAD_TOO_LARGE, "Файл занадто великий",
+                "Розмір файлу перевищує допустимий ліміт", ex);
+        return handleExceptionInternal(ex, problemDetail, headers, status, request);
+    }
+
+    @Override
+    protected ResponseEntity<Object> handleMissingServletRequestPart(MissingServletRequestPartException ex,
+            HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        ProblemDetail problemDetail = problemDetail(HttpStatus.BAD_REQUEST, "Відсутня частина запиту",
+                "Обов'язкова частина '" + ex.getRequestPartName() + "' відсутня", ex);
         return handleExceptionInternal(ex, problemDetail, headers, status, request);
     }
 
