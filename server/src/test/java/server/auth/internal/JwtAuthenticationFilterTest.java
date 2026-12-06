@@ -47,7 +47,7 @@ class JwtAuthenticationFilterTest {
 
     @Test
     void corsConfigurationAllowsOnlyTheConfiguredOriginAndHeaders() {
-        CorsConfigurationSource source = new CorsConfig().corsConfigurationSource();
+        CorsConfigurationSource source = new CorsConfig(java.util.List.of("http://localhost:3000")).corsConfigurationSource();
         CorsConfiguration configuration = source.getCorsConfiguration(new MockHttpServletRequest("OPTIONS", "/api/devices"));
 
         assertNotNull(configuration);

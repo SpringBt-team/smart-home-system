@@ -36,7 +36,7 @@ class AuditFailureTest {
     }
 
     @Test
-    void duplicateCommand_ShouldReturn409AndAuditFailure() throws Exception {
+    void duplicateCommandShouldReturn409AndAuditFailure() throws Exception {
         String ownerToken = bearerToken(SeedData.OWNER_EMAIL);
         UUID ownerId = userId(SeedData.OWNER_EMAIL);
         UUID deviceId = createDevice(ownerToken, ownerId, "Audit Duplicate Lamp");
@@ -50,12 +50,13 @@ class AuditFailureTest {
 
         Map<String, Object> row = jdbc.sql("select * from audit_log where action = 'CREATE_COMMAND' and success = false")
                 .query().singleRow();
-        assertThat(row.get("error_type")).isEqualTo("server.commands.CommandAlreadyExistsException");
-        assertThat(row.get("username")).isEqualTo(SeedData.OWNER_EMAIL);
+        assertThat(row)
+                .containsEntry("error_type", "server.commands.CommandAlreadyExistsException")
+                .containsEntry("username", SeedData.OWNER_EMAIL);
     }
 
     @Test
-    void invalidArgs_ShouldRollBackBusinessDataButKeepAuditRow() throws Exception {
+    void invalidArgsShouldRollBackBusinessDataButKeepAuditRow() throws Exception {
         String ownerToken = bearerToken(SeedData.OWNER_EMAIL);
         UUID ownerId = userId(SeedData.OWNER_EMAIL);
         UUID deviceId = createDevice(ownerToken, ownerId, "Audit Brightness Lamp");
@@ -76,7 +77,7 @@ class AuditFailureTest {
     }
 
     @Test
-    void guestCreatesCommand_ShouldReturn403AndAuditDenied() throws Exception {
+    void guestCreatesCommandShouldReturn403AndAuditDenied() throws Exception {
         String ownerToken = bearerToken(SeedData.OWNER_EMAIL);
         String guestToken = bearerToken(SeedData.GUEST_EMAIL);
         UUID ownerId = userId(SeedData.OWNER_EMAIL);
@@ -93,7 +94,7 @@ class AuditFailureTest {
     }
 
     @Test
-    void registerExistingEmail_ShouldReturn409AndAuditFailure() throws Exception {
+    void registerExistingEmailShouldReturn409AndAuditFailure() throws Exception {
         mockMvc.perform(post("/api/users")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"" + SeedData.OWNER_EMAIL + "\",\"password\":\""
@@ -108,7 +109,7 @@ class AuditFailureTest {
     }
 
     @Test
-    void grantAccessTwice_ShouldReturn409AndAuditFailure() throws Exception {
+    void grantAccessTwiceShouldReturn409AndAuditFailure() throws Exception {
         String ownerToken = bearerToken(SeedData.OWNER_EMAIL);
         UUID ownerId = userId(SeedData.OWNER_EMAIL);
         UUID deviceId = createDevice(ownerToken, ownerId, "Audit Access Lamp");

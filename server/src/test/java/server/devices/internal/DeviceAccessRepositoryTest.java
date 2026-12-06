@@ -37,8 +37,8 @@ class DeviceAccessRepositoryTest {
         User guest = persistUser();
         Device device = persistDeviceWithAccess(guest, owner);
 
-        assertThat(accessRepository.existsByDeviceIdAndUser_Id(device.getId(), guest.getId())).isTrue();
-        assertThat(accessRepository.existsByDeviceIdAndUser_Id(device.getId(), owner.getId())).isFalse();
+        assertThat(accessRepository.existsByDeviceIdAndUserId(device.getId(), guest.getId())).isTrue();
+        assertThat(accessRepository.existsByDeviceIdAndUserId(device.getId(), owner.getId())).isFalse();
     }
 
     @Test
@@ -51,7 +51,7 @@ class DeviceAccessRepositoryTest {
         entityManager.flush();
         entityManager.clear();
 
-        assertThat(accessRepository.existsByDeviceIdAndUser_Id(device.getId(), guest.getId())).isFalse();
+        assertThat(accessRepository.existsByDeviceIdAndUserId(device.getId(), guest.getId())).isFalse();
     }
 
     @Test

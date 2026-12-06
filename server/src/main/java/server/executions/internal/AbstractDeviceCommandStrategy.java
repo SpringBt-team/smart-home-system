@@ -12,6 +12,8 @@ import java.util.UUID;
 
 abstract class AbstractDeviceCommandStrategy implements CommandExecutionStrategy {
 
+    private static final String ARGUMENT_PREFIX = "Аргумент ";
+
     private final String commandName;
     private final DeviceClient deviceClient;
 
@@ -41,7 +43,7 @@ abstract class AbstractDeviceCommandStrategy implements CommandExecutionStrategy
 
     static Optional<ExecutionOutcome> requireNumber(Map<String, Object> args, String key) {
         if (!(args.get(key) instanceof Number)) {
-            return rejected("Аргумент " + key + " є обов'язковим і має бути числом");
+            return rejected(ARGUMENT_PREFIX + key + " є обов'язковим і має бути числом");
         }
         return Optional.empty();
     }
@@ -49,11 +51,11 @@ abstract class AbstractDeviceCommandStrategy implements CommandExecutionStrategy
     static Optional<ExecutionOutcome> requireIntInRange(
             Map<String, Object> args, String key, int min, int max) {
         if (!(args.get(key) instanceof Number number)) {
-            return rejected("Аргумент " + key + " є обов'язковим і має бути числом");
+            return rejected(ARGUMENT_PREFIX + key + " є обов'язковим і має бути числом");
         }
         int value = number.intValue();
         if (value < min || value > max) {
-            return rejected("Аргумент " + key + " має бути в межах " + min + ".." + max);
+            return rejected(ARGUMENT_PREFIX + key + " має бути в межах " + min + ".." + max);
         }
         return Optional.empty();
     }
@@ -61,10 +63,10 @@ abstract class AbstractDeviceCommandStrategy implements CommandExecutionStrategy
     static Optional<ExecutionOutcome> requireOneOf(
             Map<String, Object> args, String key, Set<String> allowed) {
         if (!(args.get(key) instanceof String value) || value.isBlank()) {
-            return rejected("Аргумент " + key + " є обов'язковим і має бути рядком");
+            return rejected(ARGUMENT_PREFIX + key + " є обов'язковим і має бути рядком");
         }
         if (!allowed.contains(value)) {
-            return rejected("Аргумент " + key + " має бути одним із " + allowed);
+            return rejected(ARGUMENT_PREFIX + key + " має бути одним із " + allowed);
         }
         return Optional.empty();
     }

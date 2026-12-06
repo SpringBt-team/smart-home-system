@@ -16,6 +16,6 @@ public class DeviceAccessChecker {
         if (authentication == null || !(authentication.getPrincipal() instanceof User user)) {
             return false;
         }
-        return accessRepository.existsByDeviceIdAndUser_IdAndRole(deviceId, user.getId(), AccessRole.OWNER);
+        return accessRepository.existsByDeviceIdAndUserIdAndRole(deviceId, user.getId(), AccessRole.OWNER);
     }
 }

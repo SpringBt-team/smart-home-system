@@ -58,8 +58,9 @@ class ImageAnalysisServiceImpl implements ImageAnalysisService {
             fallback = true;
         }
         long elapsedMs = (System.nanoTime() - start) / 1_000_000;
-        return repository.save(new AiAnalysis(fileName, contentType, knownDeviceType(result.deviceType()),
-                result.suggestedName(), result.summary(), fallback, elapsedMs, Instant.now(clock)));
+        return repository.save(new AiAnalysis(fileName, contentType,
+                new ImageAnalysisResult(knownDeviceType(result.deviceType()), result.suggestedName(), result.summary()),
+                fallback, elapsedMs, Instant.now(clock)));
     }
 
     @Override

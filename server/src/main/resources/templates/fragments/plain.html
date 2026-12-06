@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" lang="uk" th:fragment="plain(title, content)">
-<head th:replace="~{fragments/layout :: siteHead(${title})}"></head>
+<head th:replace="~{fragments/layout :: siteHead(${title})}"><title>Smart Home</title></head>
 <body>
     <div class="page container">
         <main th:replace="${content}"></main>

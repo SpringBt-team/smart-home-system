@@ -31,7 +31,7 @@ class DeviceAccessCrudTest {
     private JdbcClient jdbc;
 
     @Test
-    void grantListAndRevoke_ShouldPersistEachOperation() throws Exception {
+    void grantListAndRevokeShouldPersistEachOperation() throws Exception {
         String ownerToken = bearerToken(SeedData.OWNER_EMAIL);
         UUID ownerId = userId(SeedData.OWNER_EMAIL);
         UUID guestId = userId(SeedData.GUEST_EMAIL);
@@ -71,7 +71,7 @@ class DeviceAccessCrudTest {
     }
 
     @Test
-    void accessGrantFailures_ShouldNotChangeAccessCount() throws Exception {
+    void accessGrantFailuresShouldNotChangeAccessCount() throws Exception {
         String ownerToken = bearerToken(SeedData.OWNER_EMAIL);
         String guestToken = bearerToken(SeedData.GUEST_EMAIL);
         UUID ownerId = userId(SeedData.OWNER_EMAIL);

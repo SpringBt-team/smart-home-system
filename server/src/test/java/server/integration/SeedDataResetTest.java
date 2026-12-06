@@ -15,7 +15,7 @@ class SeedDataResetTest {
     private JdbcClient jdbc;
 
     @Test
-    void database_ShouldContainOnlySeedData() {
+    void databaseShouldContainOnlySeedData() {
         assertThat(jdbc.sql("select count(*) from users").query(Integer.class).single()).isEqualTo(3);
         assertThat(jdbc.sql("select count(*) from devices where name = ?")
                 .param(SeedData.SEED_DEVICE_NAME).query(Integer.class).single()).isEqualTo(1);

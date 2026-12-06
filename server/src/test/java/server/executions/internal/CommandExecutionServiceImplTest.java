@@ -38,10 +38,8 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -107,7 +105,7 @@ class CommandExecutionServiceImplTest {
     private CommandExecutionStrategy strategyReturning(ExecutionOutcome outcome) {
         CommandExecutionStrategy strategy = mock(CommandExecutionStrategy.class);
         when(strategy.supports("set_brightness")).thenReturn(true);
-        when(strategy.execute(eq(deviceId), eq(command), eq(args))).thenReturn(outcome);
+        when(strategy.execute(deviceId, command, args)).thenReturn(outcome);
         return strategy;
     }
 
@@ -225,7 +223,8 @@ class CommandExecutionServiceImplTest {
     void findJournalThrowsWhenDeviceDoesNotExist() {
         when(deviceService.findById(deviceId)).thenThrow(new DeviceNotFoundException(deviceId));
 
-        assertThrows(DeviceNotFoundException.class, () -> service().findJournal(deviceId, null));
+        CommandExecutionServiceImpl subject = service();
+        assertThrows(DeviceNotFoundException.class, () -> subject.findJournal(deviceId, null));
 
         verifyNoInteractions(commandExecutionRepository);
     }
@@ -242,7 +241,8 @@ class CommandExecutionServiceImplTest {
     void findByIdThrowsWhenExecutionNotFound() {
         when(commandExecutionRepository.findByIdAndDeviceId(executionId, deviceId)).thenReturn(Optional.empty());
 
-        assertThrows(CommandExecutionNotFoundException.class, () -> service().findById(deviceId, executionId));
+        CommandExecutionServiceImpl subject = service();
+        assertThrows(CommandExecutionNotFoundException.class, () -> subject.findById(deviceId, executionId));
     }
 
     @Test
@@ -289,7 +289,8 @@ class CommandExecutionServiceImplTest {
     void deleteThrowsWhenExecutionNotFound() {
         when(commandExecutionRepository.findByIdAndDeviceId(executionId, deviceId)).thenReturn(Optional.empty());
 
-        assertThrows(CommandExecutionNotFoundException.class, () -> service().delete(deviceId, executionId));
+        CommandExecutionServiceImpl subject = service();
+        assertThrows(CommandExecutionNotFoundException.class, () -> subject.delete(deviceId, executionId));
 
         verify(commandExecutionRepository, never()).delete(any());
     }

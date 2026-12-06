@@ -51,16 +51,15 @@ public class AuditLogEntity {
     }
 
     public AuditLogEntity(String username, String action, String methodName, String arguments,
-                          String result, boolean success, String errorType, String errorMessage,
-                          Instant performedAt, long durationMs) {
+                          AuditOutcome outcome, Instant performedAt, long durationMs) {
         this.username = username;
         this.action = action;
         this.methodName = methodName;
         this.arguments = arguments;
-        this.result = result;
-        this.success = success;
-        this.errorType = errorType;
-        this.errorMessage = errorMessage;
+        this.result = outcome.result();
+        this.success = outcome.success();
+        this.errorType = outcome.errorType();
+        this.errorMessage = outcome.errorMessage();
         this.performedAt = performedAt;
         this.durationMs = durationMs;
     }

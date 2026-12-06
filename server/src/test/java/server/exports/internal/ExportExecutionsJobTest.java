@@ -62,7 +62,7 @@ class ExportExecutionsJobTest {
     private CommandExecutionRepository executionRepository;
 
     @Test
-    void job_ShouldWriteFinishedExecutionsOfPeriodAndFilterUnfinishedOnes() throws Exception {
+    void jobShouldWriteFinishedExecutionsOfPeriodAndFilterUnfinishedOnes() throws Exception {
         Fixture fixture = createFixture("Кухня, лампа");
         executionRepository.saveAll(List.of(
                 finished(fixture, IN_PERIOD),
@@ -90,7 +90,7 @@ class ExportExecutionsJobTest {
     }
 
     @Test
-    void job_WhenPeriodHasManyExecutions_ShouldReadThemInSeveralChunks() throws Exception {
+    void jobWhenPeriodHasManyExecutionsShouldReadThemInSeveralChunks() throws Exception {
         Fixture fixture = createFixture("Масова лампа");
         List<CommandExecution> executions = new ArrayList<>();
         for (int i = 0; i < 2500; i++) {
@@ -110,7 +110,7 @@ class ExportExecutionsJobTest {
     }
 
     @Test
-    void job_WhenRunTwiceForSamePeriod_ShouldOverwriteFileWithoutDuplicates() throws Exception {
+    void jobWhenRunTwiceForSamePeriodShouldOverwriteFileWithoutDuplicates() throws Exception {
         Fixture fixture = createFixture("Повторна лампа");
         executionRepository.saveAll(List.of(finished(fixture, IN_PERIOD), finished(fixture, IN_PERIOD.plusSeconds(5))));
         Path file = tempDir.resolve("repeat.csv");
@@ -125,7 +125,7 @@ class ExportExecutionsJobTest {
     }
 
     @Test
-    void job_WhenPeriodHasNoExecutions_ShouldWriteOnlyHeader() throws Exception {
+    void jobWhenPeriodHasNoExecutionsShouldWriteOnlyHeader() throws Exception {
         Path file = tempDir.resolve("empty.csv");
 
         JobExecution execution = jobOperatorTestUtils.startJob(parameters("2020-01-01", "2020-01-02", file));
@@ -136,7 +136,7 @@ class ExportExecutionsJobTest {
     }
 
     @Test
-    void job_WhenOutputPathIsNotWritable_ShouldFail() throws Exception {
+    void jobWhenOutputPathIsNotWritableShouldFail() throws Exception {
         Path notADirectory = Files.createFile(tempDir.resolve("file.txt"));
 
         JobExecution execution = jobOperatorTestUtils.startJob(

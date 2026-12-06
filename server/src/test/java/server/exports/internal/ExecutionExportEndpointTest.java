@@ -45,7 +45,7 @@ class ExecutionExportEndpointTest {
     private String adminPassword;
 
     @Test
-    void export_WhenAdmin_ShouldRunJobAndCreateCsvFile() throws Exception {
+    void exportWhenAdminShouldRunJobAndCreateCsvFile() throws Exception {
         ApiScenario scenario = new ApiScenario(mockMvc, jdbc);
         String token = scenario.ownerToken();
         UUID ownerId = scenario.ownerId();
@@ -71,7 +71,7 @@ class ExecutionExportEndpointTest {
     }
 
     @Test
-    void export_WhenAnonymous_ShouldReturnUnauthorized() throws Exception {
+    void exportWhenAnonymousShouldReturnUnauthorized() throws Exception {
         LocalDate today = LocalDate.now(ZoneOffset.UTC);
 
         mockMvc.perform(post(PATH).contentType(MediaType.APPLICATION_JSON).content(body(today, today)))
@@ -79,7 +79,7 @@ class ExecutionExportEndpointTest {
     }
 
     @Test
-    void export_WhenBusinessUser_ShouldReturnUnauthorized() throws Exception {
+    void exportWhenBusinessUserShouldReturnUnauthorized() throws Exception {
         LocalDate today = LocalDate.now(ZoneOffset.UTC);
 
         mockMvc.perform(post(PATH)
@@ -90,7 +90,7 @@ class ExecutionExportEndpointTest {
     }
 
     @Test
-    void export_WhenStartIsAfterEnd_ShouldReturnBadRequest() throws Exception {
+    void exportWhenStartIsAfterEndShouldReturnBadRequest() throws Exception {
         mockMvc.perform(post(PATH)
                         .with(httpBasic(adminUsername, adminPassword))
                         .contentType(MediaType.APPLICATION_JSON)
@@ -99,7 +99,7 @@ class ExecutionExportEndpointTest {
     }
 
     @Test
-    void export_WhenParametersAreMissing_ShouldReturnBadRequest() throws Exception {
+    void exportWhenParametersAreMissingShouldReturnBadRequest() throws Exception {
         mockMvc.perform(post(PATH)
                         .with(httpBasic(adminUsername, adminPassword))
                         .contentType(MediaType.APPLICATION_JSON)

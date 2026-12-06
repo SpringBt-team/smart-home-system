@@ -21,8 +21,9 @@ class ExecutionCsvRowProcessor implements ItemProcessor<ExecutionRecord, Executi
                 item.commandName(),
                 item.userEmail() == null ? UNKNOWN_USER : item.userEmail(),
                 item.status(),
-                item.requestedAt(),
-                item.completedAt(),
-                Duration.between(item.requestedAt(), item.completedAt()).toMillis());
+                new ExecutionTiming(
+                        item.requestedAt(),
+                        item.completedAt(),
+                        Duration.between(item.requestedAt(), item.completedAt()).toMillis()));
     }
 }

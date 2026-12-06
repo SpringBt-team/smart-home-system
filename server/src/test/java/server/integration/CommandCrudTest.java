@@ -33,7 +33,7 @@ class CommandCrudTest {
     private JdbcClient jdbc;
 
     @Test
-    void crud_ShouldPersistCommandsAndSupportSortedRoleFilteredListing() throws Exception {
+    void crudShouldPersistCommandsAndSupportSortedRoleFilteredListing() throws Exception {
         String ownerToken = bearerToken(SeedData.OWNER_EMAIL);
         UUID ownerId = userId(SeedData.OWNER_EMAIL);
         UUID deviceId = createDevice(ownerToken, ownerId, "Command CRUD Lamp");
@@ -83,7 +83,7 @@ class CommandCrudTest {
     }
 
     @Test
-    void commandFailures_ShouldReturnErrorsWithoutChangingCommandCount() throws Exception {
+    void commandFailuresShouldReturnErrorsWithoutChangingCommandCount() throws Exception {
         String ownerToken = bearerToken(SeedData.OWNER_EMAIL);
         String guestToken = bearerToken(SeedData.GUEST_EMAIL);
         UUID ownerId = userId(SeedData.OWNER_EMAIL);

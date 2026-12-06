@@ -41,7 +41,7 @@ class AccessNotificationFlowTest {
     private ApplicationEvents events;
 
     @Test
-    void grantAccess_ShouldPublishEventAndNotifyGrantee(CapturedOutput output) throws Exception {
+    void grantAccessShouldPublishEventAndNotifyGrantee(CapturedOutput output) throws Exception {
         String ownerToken = bearerToken(SeedData.OWNER_EMAIL);
         UUID ownerId = userId(SeedData.OWNER_EMAIL);
         UUID deviceId = createOwnedDevice(ownerToken, ownerId);

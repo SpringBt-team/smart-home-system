@@ -13,6 +13,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import server.audit.AuditLogEntity;
+import server.audit.AuditOutcome;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -62,10 +63,11 @@ public class AuditLoggingAspect {
                     auditAction.action(),
                     signature.getDeclaringType().getSimpleName() + "." + signature.getName(),
                     auditAction.logParameters() ? AuditValues.formatAll(joinPoint.getArgs()) : HIDDEN,
-                    signature.getReturnType() == void.class ? "void" : AuditValues.format(result),
-                    failure == null,
-                    failure == null ? null : failure.getClass().getName(),
-                    failure == null ? null : AuditValues.truncate(failure.getMessage(), MAX_ERROR_LENGTH),
+                    new AuditOutcome(
+                            signature.getReturnType() == void.class ? "void" : AuditValues.format(result),
+                            failure == null,
+                            failure == null ? null : failure.getClass().getName(),
+                            failure == null ? null : AuditValues.truncate(failure.getMessage(), MAX_ERROR_LENGTH)),
                     performedAt,
                     durationMs));
         } catch (RuntimeException e) {

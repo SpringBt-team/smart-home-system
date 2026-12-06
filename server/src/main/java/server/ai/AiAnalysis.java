@@ -45,13 +45,13 @@ public class AiAnalysis {
     protected AiAnalysis() {
     }
 
-    public AiAnalysis(String fileName, String contentType, String deviceType, String suggestedName,
-                      String summary, boolean fallback, long processingTimeMs, Instant createdAt) {
+    public AiAnalysis(String fileName, String contentType, ImageAnalysisResult result,
+                      boolean fallback, long processingTimeMs, Instant createdAt) {
         this.fileName = fileName;
         this.contentType = contentType;
-        this.deviceType = deviceType;
-        this.suggestedName = suggestedName;
-        this.summary = summary;
+        this.deviceType = result.deviceType();
+        this.suggestedName = result.suggestedName();
+        this.summary = result.summary();
         this.fallback = fallback;
         this.processingTimeMs = processingTimeMs;
         this.createdAt = createdAt;

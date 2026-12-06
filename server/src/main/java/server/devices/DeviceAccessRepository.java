@@ -18,7 +18,11 @@ public interface DeviceAccessRepository extends JpaRepository<DeviceAccess, UUID
     @Query("SELECT da.role FROM DeviceAccess da WHERE da.device.id = :deviceId AND da.user.id = :userId")
     Optional<AccessRole> findRole(@Param("deviceId") UUID deviceId, @Param("userId") UUID userId);
 
-    boolean existsByDeviceIdAndUser_Id(UUID deviceId, UUID userId);
+    @Query("SELECT COUNT(da) > 0 FROM DeviceAccess da WHERE da.device.id = :deviceId AND da.user.id = :userId")
+    boolean existsByDeviceIdAndUserId(@Param("deviceId") UUID deviceId, @Param("userId") UUID userId);
 
-    boolean existsByDeviceIdAndUser_IdAndRole(UUID deviceId, UUID userId, AccessRole role);
+    @Query("SELECT COUNT(da) > 0 FROM DeviceAccess da "
+            + "WHERE da.device.id = :deviceId AND da.user.id = :userId AND da.role = :role")
+    boolean existsByDeviceIdAndUserIdAndRole(@Param("deviceId") UUID deviceId, @Param("userId") UUID userId,
+                                             @Param("role") AccessRole role);
 }

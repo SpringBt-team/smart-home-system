@@ -17,6 +17,7 @@ import server.devices.DeviceType;
 import server.users.UserAccount;
 import server.users.UserService;
 import java.time.Instant;
+import java.util.List;
 
 @Component
 @Profile("dev")
@@ -54,9 +55,9 @@ class SeedDataLoader implements ApplicationRunner {
         device.grantAccess(userService.getUser(guest.id()), AccessRole.GUEST,
                 userService.getUser(owner.id()), Instant.now());
         deviceRepository.save(device);
-        log.debug("Тестовий користувач: {}", owner.email());
-        log.debug("Тестовий користувач: {}", guest.email());
-        log.debug("Тестовий користувач: {}", stranger.email());
+        for (UserAccount user : List.of(owner, guest, stranger)) {
+            log.debug("Тестовий користувач: {}", user.email());
+        }
         log.debug("Ідентифікатор тестового пристрою: {}", lamp.id());
     }
 

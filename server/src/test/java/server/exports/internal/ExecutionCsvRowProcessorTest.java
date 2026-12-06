@@ -14,10 +14,10 @@ class ExecutionCsvRowProcessorTest {
     private final ExecutionCsvRowProcessor processor = new ExecutionCsvRowProcessor();
 
     @Test
-    void process_WhenExecutionIsCompleted_ShouldCalculateDuration() {
-        ExecutionRecord record = record("owner@example.com", REQUESTED.plusMillis(1500));
+    void processWhenExecutionIsCompletedShouldCalculateDuration() {
+        ExecutionRecord item = executionRecord("owner@example.com", REQUESTED.plusMillis(1500));
 
-        ExecutionCsvRow row = processor.process(record);
+        ExecutionCsvRow row = processor.process(item);
 
         assertThat(row).isNotNull();
         assertThat(row.durationMs()).isEqualTo(1500);
@@ -28,25 +28,25 @@ class ExecutionCsvRowProcessorTest {
     }
 
     @Test
-    void process_WhenExecutionIsNotCompleted_ShouldFilterItOut() {
-        ExecutionRecord record = record("owner@example.com", null);
+    void processWhenExecutionIsNotCompletedShouldFilterItOut() {
+        ExecutionRecord item = executionRecord("owner@example.com", null);
 
-        assertThat(processor.process(record)).isNull();
+        assertThat(processor.process(item)).isNull();
     }
 
     @Test
-    void process_WhenUserIsUnknown_ShouldUseEmptyEmail() {
-        ExecutionRecord record = record(null, REQUESTED.plusSeconds(1));
+    void processWhenUserIsUnknownShouldUseEmptyEmail() {
+        ExecutionRecord item = executionRecord(null, REQUESTED.plusSeconds(1));
 
-        ExecutionCsvRow row = processor.process(record);
+        ExecutionCsvRow row = processor.process(item);
 
         assertThat(row).isNotNull();
         assertThat(row.userEmail()).isEmpty();
     }
 
     @Test
-    void fields_ShouldFollowHeaderOrder() {
-        ExecutionCsvRow row = processor.process(record("owner@example.com", REQUESTED.plusSeconds(2)));
+    void fieldsShouldFollowHeaderOrder() {
+        ExecutionCsvRow row = processor.process(executionRecord("owner@example.com", REQUESTED.plusSeconds(2)));
 
         assertThat(row).isNotNull();
         assertThat(row.fields()).hasSameSizeAs(ExecutionCsvRow.HEADER);
@@ -54,7 +54,7 @@ class ExecutionCsvRowProcessorTest {
         assertThat(row.fields()[7]).isEqualTo(2000L);
     }
 
-    private static ExecutionRecord record(String email, Instant completedAt) {
+    private static ExecutionRecord executionRecord(String email, Instant completedAt) {
         return new ExecutionRecord(UUID.randomUUID(), "Лампа", "turn_on", email, "SUCCESS", REQUESTED, completedAt);
     }
 }

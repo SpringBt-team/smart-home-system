@@ -59,7 +59,7 @@ public class DeviceAccessService {
         Device device = deviceRepository.findByIdWithAccesses(deviceId)
                 .orElseThrow(() -> new DeviceNotFoundException(deviceId));
         User targetUser = userService.getUserByEmail(email);
-        if (accessRepository.existsByDeviceIdAndUser_Id(
+        if (accessRepository.existsByDeviceIdAndUserId(
                 deviceId, targetUser.getId())) {
             throw new AccessAlreadyGrantedException();
         }

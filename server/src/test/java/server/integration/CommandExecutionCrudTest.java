@@ -33,7 +33,7 @@ class CommandExecutionCrudTest {
     private JdbcClient jdbc;
 
     @Test
-    void executeAndManageExecution_ShouldPersistSuccessAndExecutor() throws Exception {
+    void executeAndManageExecutionShouldPersistSuccessAndExecutor() throws Exception {
         String ownerToken = bearerToken();
         UUID ownerId = userId(SeedData.OWNER_EMAIL);
         UUID deviceId = createDevice(ownerToken, ownerId, "Execution CRUD Lamp");
@@ -84,7 +84,7 @@ class CommandExecutionCrudTest {
     }
 
     @Test
-    void executionFailures_ShouldNotCreateRows() throws Exception {
+    void executionFailuresShouldNotCreateRows() throws Exception {
         String ownerToken = bearerToken();
         UUID ownerId = userId(SeedData.OWNER_EMAIL);
         UUID deviceId = createDevice(ownerToken, ownerId, "Execution Failure Lamp");
@@ -111,7 +111,7 @@ class CommandExecutionCrudTest {
     }
 
     @Test
-    void unknownExecution_ShouldReturnNotFoundWithoutChangingExecutionCount() throws Exception {
+    void unknownExecutionShouldReturnNotFoundWithoutChangingExecutionCount() throws Exception {
         String ownerToken = bearerToken();
         UUID ownerId = userId(SeedData.OWNER_EMAIL);
         UUID deviceId = createDevice(ownerToken, ownerId, "Unknown Execution Lamp");

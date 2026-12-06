@@ -66,7 +66,7 @@ class ShedLockTasksTest {
     }
 
     @Test
-    void lock_WhenTakenByTwoNodes_ShouldGoToFirstOnlyUntilUnlocked() {
+    void lockWhenTakenByTwoNodesShouldGoToFirstOnlyUntilUnlocked() {
         Optional<SimpleLock> first = lockProvider.lock(
                 new LockConfiguration(Instant.now(), "TestLock", Duration.ofMinutes(1), Duration.ZERO));
         Optional<SimpleLock> second = lockProvider.lock(
@@ -84,7 +84,7 @@ class ShedLockTasksTest {
     }
 
     @Test
-    void purgeOldExecutions_ShouldDeleteOnlyExecutionsCompletedLongAgo() throws Exception {
+    void purgeOldExecutionsShouldDeleteOnlyExecutionsCompletedLongAgo() throws Exception {
         String ownerToken = bearerToken();
         UUID ownerId = userId(SeedData.OWNER_EMAIL);
         UUID deviceId = createDevice(ownerToken, ownerId, "Retention Lamp");
@@ -103,7 +103,7 @@ class ShedLockTasksTest {
     }
 
     @Test
-    void aggregateYesterday_ShouldCountByStatusWithoutDuplicates() throws Exception {
+    void aggregateYesterdayShouldCountByStatusWithoutDuplicates() throws Exception {
         String ownerToken = bearerToken();
         UUID ownerId = userId(SeedData.OWNER_EMAIL);
         UUID deviceId = createDevice(ownerToken, ownerId, "Daily Stats Lamp");
@@ -125,14 +125,14 @@ class ShedLockTasksTest {
                         "select status, total from execution_daily_stats where stat_date = ? order by status")
                 .param(yesterday).query().listOfRows();
         assertThat(rows).hasSize(2);
-        assertThat(rows.get(0).get("status")).isEqualTo("FAILED");
+        assertThat(rows.get(0)).containsEntry("status", "FAILED");
         assertThat(((Number) rows.get(0).get("total")).longValue()).isEqualTo(1);
-        assertThat(rows.get(1).get("status")).isEqualTo("SUCCESS");
+        assertThat(rows.get(1)).containsEntry("status", "SUCCESS");
         assertThat(((Number) rows.get(1).get("total")).longValue()).isEqualTo(2);
     }
 
     @Test
-    void reportDevicesWithoutOwner_ShouldWarnAboutOrphanOnly(CapturedOutput output) throws Exception {
+    void reportDevicesWithoutOwnerShouldWarnAboutOrphanOnly(CapturedOutput output) throws Exception {
         mockMvc.perform(post("/api/devices")
                         .header(HttpHeaders.AUTHORIZATION, bearerToken())
                         .contentType(MediaType.APPLICATION_JSON)

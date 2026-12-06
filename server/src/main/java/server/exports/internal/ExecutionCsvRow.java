@@ -1,6 +1,5 @@
 package server.exports.internal;
 
-import java.time.Instant;
 import java.util.UUID;
 
 record ExecutionCsvRow(
@@ -9,14 +8,17 @@ record ExecutionCsvRow(
         String commandName,
         String userEmail,
         String status,
-        Instant requestedAt,
-        Instant completedAt,
-        long durationMs) {
+        ExecutionTiming timing) {
 
     static final String[] HEADER = {
             "id", "device", "command", "user", "status", "requested_at", "completed_at", "duration_ms"};
 
+    long durationMs() {
+        return timing.durationMs();
+    }
+
     Object[] fields() {
-        return new Object[]{id, deviceName, commandName, userEmail, status, requestedAt, completedAt, durationMs};
+        return new Object[]{id, deviceName, commandName, userEmail, status,
+                timing.requestedAt(), timing.completedAt(), timing.durationMs()};
     }
 }

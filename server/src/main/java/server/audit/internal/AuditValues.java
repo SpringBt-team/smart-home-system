@@ -31,7 +31,7 @@ final class AuditValues {
         try {
             Object id = value.getClass().getMethod("getId").invoke(value);
             return value.getClass().getSimpleName() + "(id=" + id + ")";
-        } catch (ReflectiveOperationException e) {
+        } catch (ReflectiveOperationException _) {
             return value.getClass().getSimpleName();
         }
     }
