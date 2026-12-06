@@ -25,6 +25,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @ExtendWith(OutputCaptureExtension.class)
 class TraceIdLoggingTest {
 
+    private static final String LOGGER_NAME = "server.executions";
+
     private static final String DEBUG_MESSAGE = "Виконання команди";
 
     @Autowired
@@ -61,14 +63,10 @@ class TraceIdLoggingTest {
     }
 
     private void changeLevel(String body) throws Exception {
-        mockMvc.perform(post(loggerPath())
+        mockMvc.perform(post("/actuator/loggers/{name}", LOGGER_NAME)
                         .with(httpBasic(adminUsername, adminPassword))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))
                 .andExpect(status().isNoContent());
-    }
-
-    private static String loggerPath() {
-        return "/actuator/loggers/server.executions";
     }
 }

@@ -166,8 +166,8 @@ class CommandExecutionServiceImplTest {
         CommandExecutionStrategy strategy = mock(CommandExecutionStrategy.class);
         when(strategy.supports("set_brightness")).thenReturn(false);
 
-        assertThrows(UnsupportedCommandException.class,
-                () -> service(strategy).execute(deviceId, commandId, userId, args));
+        CommandExecutionServiceImpl subject = service(strategy);
+        assertThrows(UnsupportedCommandException.class, () -> subject.execute(deviceId, commandId, userId, args));
 
         verify(commandExecutionRepository, never()).save(any());
         verify(eventPublisher, never()).publishEvent(any());
@@ -177,8 +177,8 @@ class CommandExecutionServiceImplTest {
     void executeThrowsWhenCommandMissing() {
         when(commandRepository.findByDeviceIdAndCommandId(deviceId, commandId)).thenReturn(Optional.empty());
 
-        assertThrows(CommandNotFoundException.class,
-                () -> service().execute(deviceId, commandId, userId, args));
+        CommandExecutionServiceImpl subject = service();
+        assertThrows(CommandNotFoundException.class, () -> subject.execute(deviceId, commandId, userId, args));
 
         verify(commandExecutionRepository, never()).save(any());
     }
@@ -188,8 +188,8 @@ class CommandExecutionServiceImplTest {
         when(commandRepository.findByDeviceIdAndCommandId(deviceId, commandId)).thenReturn(Optional.of(command));
         when(userService.getUser(userId)).thenThrow(new UserNotFoundException(userId));
 
-        assertThrows(UserNotFoundException.class,
-                () -> service().execute(deviceId, commandId, userId, args));
+        CommandExecutionServiceImpl subject = service();
+        assertThrows(UserNotFoundException.class, () -> subject.execute(deviceId, commandId, userId, args));
 
         verify(commandExecutionRepository, never()).save(any());
     }
@@ -262,8 +262,8 @@ class CommandExecutionServiceImplTest {
         CommandExecution execution = storedExecution(ExecutionStatus.SUCCESS);
         when(commandExecutionRepository.findByIdAndDeviceId(executionId, deviceId)).thenReturn(Optional.of(execution));
 
-        assertThrows(InvalidStateTransitionException.class,
-                () -> service().changeStatus(deviceId, executionId, ExecutionStatus.RUNNING));
+        CommandExecutionServiceImpl subject = service();
+        assertThrows(InvalidStateTransitionException.class, () -> subject.changeStatus(deviceId, executionId, ExecutionStatus.RUNNING));
         assertEquals(ExecutionStatus.SUCCESS, execution.getStatus());
     }
 
@@ -271,8 +271,8 @@ class CommandExecutionServiceImplTest {
     void changeStatusThrowsWhenExecutionNotFound() {
         when(commandExecutionRepository.findByIdAndDeviceId(executionId, deviceId)).thenReturn(Optional.empty());
 
-        assertThrows(CommandExecutionNotFoundException.class,
-                () -> service().changeStatus(deviceId, executionId, ExecutionStatus.TIMEOUT));
+        CommandExecutionServiceImpl subject = service();
+        assertThrows(CommandExecutionNotFoundException.class, () -> subject.changeStatus(deviceId, executionId, ExecutionStatus.TIMEOUT));
     }
 
     @Test

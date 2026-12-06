@@ -26,6 +26,7 @@ public class JwtService {
         this.expirationMillis = expirationMinutes * 60 * 1000;
     }
 
+    @SuppressWarnings("java:S2143")
     public String generateToken(UserDetails userDetails) {
         Instant now = Instant.now();
         List<String> roles = userDetails.getAuthorities().stream()

@@ -20,6 +20,7 @@ class WebExceptionHandler {
     }
 
     @ExceptionHandler(Exception.class)
+    @SuppressWarnings("java:S112")
     void rethrow(Exception exception) throws Exception {
         throw exception;
     }

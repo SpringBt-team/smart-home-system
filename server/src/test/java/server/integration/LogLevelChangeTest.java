@@ -28,6 +28,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @ExtendWith(OutputCaptureExtension.class)
 class LogLevelChangeTest {
 
+    private static final String LOGGER_NAME = "server.executions";
+
     private static final String EMPTY_SCHEMA = "{\"type\":\"object\",\"additionalProperties\":false}";
     private static final String DEBUG_MESSAGE = "Виконання команди";
 
@@ -55,7 +57,7 @@ class LogLevelChangeTest {
             assertThat(output.getOut()).doesNotContain(DEBUG_MESSAGE);
 
             changeLevel("{\"configuredLevel\":\"DEBUG\"}");
-            mockMvc.perform(get(loggerPath()).with(httpBasic(adminUsername, adminPassword)))
+            mockMvc.perform(get("/actuator/loggers/{name}", LOGGER_NAME).with(httpBasic(adminUsername, adminPassword)))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.configuredLevel").value("DEBUG"));
 
@@ -69,18 +71,18 @@ class LogLevelChangeTest {
 
     @Test
     void changeLevelWhenAnonymousShouldReturnUnauthorizedAndKeepLevel() throws Exception {
-        mockMvc.perform(post(loggerPath())
+        mockMvc.perform(post("/actuator/loggers/{name}", LOGGER_NAME)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"configuredLevel\":\"DEBUG\"}"))
                 .andExpect(status().isUnauthorized());
 
-        mockMvc.perform(get(loggerPath()).with(httpBasic(adminUsername, adminPassword)))
+        mockMvc.perform(get("/actuator/loggers/{name}", LOGGER_NAME).with(httpBasic(adminUsername, adminPassword)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.effectiveLevel").value("INFO"));
     }
 
     private void changeLevel(String body) throws Exception {
-        mockMvc.perform(post(loggerPath())
+        mockMvc.perform(post("/actuator/loggers/{name}", LOGGER_NAME)
                         .with(httpBasic(adminUsername, adminPassword))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))
@@ -137,9 +139,5 @@ class LogLevelChangeTest {
     private UUID userId(String email) {
         return jdbc.sql("select id from users where email = ?")
                 .param(email).query(UUID.class).single();
-    }
-
-    private static String loggerPath() {
-        return "/actuator/loggers/server.executions";
     }
 }
