@@ -23,19 +23,17 @@
 
         <div class="alert alert-error" th:if="${error}" th:text="${error}">Помилка</div>
 
-        <div class="card" th:if="${result}">
+        <div class="card analysis-result" th:if="${result}">
             <div class="alert alert-warning" th:if="${result.fallback()}">
                 Автоматичний аналіз недоступний, показано резервний результат.
             </div>
-            <dl>
-                <dt>Тип пристрою</dt>
-                <dd th:text="${result.deviceType()}">LAMP</dd>
-                <dt>Запропонована назва</dt>
-                <dd th:text="${result.suggestedName()}">Настільна лампа</dd>
-                <dt>Опис</dt>
-                <dd th:text="${result.summary()}">Опис фото</dd>
-            </dl>
-            <a class="btn btn-primary" th:href="@{/devices/new}">Додати пристрій</a>
+            <div class="analysis-result__head">
+                <h2 th:text="${result.suggestedName()}">Настільна лампа</h2>
+                <span class="badge badge-info" th:text="${result.deviceType()}">LAMP</span>
+            </div>
+            <p class="analysis-result__summary" th:text="${result.summary()}">Опис фото</p>
+            <a class="btn btn-primary" th:unless="${result.fallback()}"
+               th:href="@{/devices/new(name=${result.suggestedName()},type=${result.deviceType()})}">Створити пристрій</a>
         </div>
     </main>
 </body>

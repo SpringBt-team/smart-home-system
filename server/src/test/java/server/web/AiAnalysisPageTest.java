@@ -63,6 +63,7 @@ class AiAnalysisPageTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("KETTLE")))
                 .andExpect(content().string(containsString("Електрочайник")))
+                .andExpect(content().string(containsString("/devices/new?name=")))
                 .andExpect(content().string(not(containsString("Автоматичний аналіз недоступний"))));
     }
 
@@ -76,7 +77,8 @@ class AiAnalysisPageTest {
                         .with(csrf()))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Автоматичний аналіз недоступний")))
-                .andExpect(content().string(containsString("UNKNOWN")));
+                .andExpect(content().string(containsString("UNKNOWN")))
+                .andExpect(content().string(not(containsString("/devices/new?name="))));
     }
 
     @Test
