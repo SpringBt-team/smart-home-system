@@ -2,7 +2,5 @@ rootProject.name = 'smart-home-system'
 
 include 'common'
 include 'server'
-include 'client-console'
-include 'device-simulator'
 include 'smarthome-spring-boot-autoconfigure'
 include 'smarthome-spring-boot-starter'

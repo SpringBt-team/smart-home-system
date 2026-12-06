@@ -1,3 +1,3 @@
 package server.devices;
 
-public record UserDevice(Device device, AccessRole accessRole) {}
+public record UserDevice(DeviceSummary device, AccessRole accessRole) {}

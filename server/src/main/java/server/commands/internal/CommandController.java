@@ -10,7 +10,7 @@ import server.openapi.NotFoundResponse;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import server.commands.Command;
+import server.commands.CommandResponse;
 import server.commands.CommandService;
 import server.commands.RequiredRole;
 
@@ -36,11 +36,11 @@ public class CommandController {
     ResponseEntity<CommandResponse> create(
             @Parameter(description = "Ідентифікатор пристрою", example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable UUID deviceId,
             @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Назва команди, схема аргументів і роль доступу") @Valid @RequestBody CreateCommandRequest request) {
-            Command command = commandService.create(
-            deviceId, request.name(), request.argsSchema(), request.requiredRole());
-            return ResponseEntity
-                .created(URI.create(ApiPaths.PREFIX + "/devices/" + deviceId + "/commands/" + command.getId()))
-                .body(CommandResponse.from(command));
+        CommandResponse command = commandService.create(
+                deviceId, request.name(), request.argsSchema(), request.requiredRole());
+        return ResponseEntity
+                .created(URI.create(ApiPaths.PREFIX + "/devices/" + deviceId + "/commands/" + command.id()))
+                .body(command);
     }
 
     @Operation(summary = "Отримати команди пристрою", description = "Повертає команди пристрою, відсортовані за назвою; параметр requiredRole фільтрує за роллю.")
@@ -51,7 +51,7 @@ public class CommandController {
     List<CommandResponse> get(
             @Parameter(description = "Ідентифікатор пристрою", example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable UUID deviceId,
             @Parameter(description = "Роль, якій доступна команда: OWNER або GUEST; без неї повертаються всі команди", example = "GUEST") @RequestParam(required = false) RequiredRole requiredRole) {
-        return commandService.findAllByDevice(deviceId, requiredRole).stream().map(CommandResponse::from).toList();
+        return commandService.findAllByDevice(deviceId, requiredRole);
     }
 
     @Operation(summary = "Оновити команду", description = "Змінює схему аргументів і роль доступу команди.")

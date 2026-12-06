@@ -48,11 +48,11 @@ public class DeviceAccess {
     }
 
     public DeviceAccess(Device device, User user, AccessRole role, User grantedBy, Instant grantedAt) {
-        this.device = Objects.requireNonNull(device, "Device must not be null");
-        this.user = Objects.requireNonNull(user, "User must not be null");
-        this.role = Objects.requireNonNull(role, "Role must not be null");
-        this.grantedBy = Objects.requireNonNull(grantedBy, "GrantedBy must not be null");
-        this.grantedAt = Objects.requireNonNull(grantedAt, "GrantedAt must not be null");
+        this.device = Objects.requireNonNull(device, "Пристрій не може бути null");
+        this.user = Objects.requireNonNull(user, "Користувач не може бути null");
+        this.role = Objects.requireNonNull(role, "Роль не може бути null");
+        this.grantedBy = Objects.requireNonNull(grantedBy, "Користувач, що надає доступ, не може бути null");
+        this.grantedAt = Objects.requireNonNull(grantedAt, "Момент надання доступу не може бути null");
     }
 
     public UUID getId() { return id; }
@@ -65,12 +65,12 @@ public class DeviceAccess {
     public Instant getGrantedAt() { return grantedAt; }
 
     public void setRole(AccessRole role) {
-        this.role = Objects.requireNonNull(role, "Role must not be null");
+        this.role = Objects.requireNonNull(role, "Роль не може бути null");
     }
 
     public void updateGrantedDetails(User grantedBy, Instant grantedAt) {
-        this.grantedBy = Objects.requireNonNull(grantedBy, "GrantedBy must not be null");
-        this.grantedAt = Objects.requireNonNull(grantedAt, "GrantedAt must not be null");
+        this.grantedBy = Objects.requireNonNull(grantedBy, "Користувач, що надає доступ, не може бути null");
+        this.grantedAt = Objects.requireNonNull(grantedAt, "Момент надання доступу не може бути null");
     }
 
     @Override

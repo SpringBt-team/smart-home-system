@@ -8,7 +8,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.test.util.ReflectionTestUtils;
 import server.commands.Command;
-import server.commands.CommandService;
+import server.commands.CommandNotFoundException;
+import server.commands.CommandRepository;
 import server.commands.RequiredRole;
 import server.devices.Device;
 import server.devices.DeviceNotFoundException;
@@ -16,6 +17,7 @@ import server.devices.DeviceService;
 import server.devices.DeviceType;
 import server.executions.CommandExecutedEvent;
 import server.executions.CommandExecution;
+import server.executions.CommandExecutionResponse;
 import server.devices.CommandExecutionNotFoundException;
 import server.executions.CommandExecutionRepository;
 import server.executions.CommandExecutionStrategy;
@@ -52,7 +54,7 @@ import static org.mockito.Mockito.when;
 class CommandExecutionServiceImplTest {
 
     @Mock
-    private CommandService commandService;
+    private CommandRepository commandRepository;
 
     @Mock
     private DeviceService deviceService;
@@ -73,7 +75,7 @@ class CommandExecutionServiceImplTest {
     private final UUID commandId = UUID.randomUUID();
     private final UUID userId = UUID.randomUUID();
     private final UUID executionId = UUID.randomUUID();
-    private final Device device = withId(new Device("Лампа", DeviceType.LAMP, "token", Instant.now()), deviceId);
+    private final Device device = withId(new Device("Лампа", DeviceType.LAMP, Instant.now()), deviceId);
     private final Command command = withId(
             new Command(device, "set_brightness", "{}", RequiredRole.OWNER, Instant.now()), commandId);
     private final User user = withId(new User("user@example.com", "hash", "Олена", Instant.now()), userId);
@@ -98,7 +100,7 @@ class CommandExecutionServiceImplTest {
 
     private CommandExecutionServiceImpl service(CommandExecutionStrategy... strategies) {
         return new CommandExecutionServiceImpl(
-                commandService, deviceService, userService, commandArgsValidator, commandExecutionRepository,
+                commandRepository, deviceService, userService, commandArgsValidator, commandExecutionRepository,
                 new CommandExecutionStrategyResolver(List.of(strategies)), eventPublisher);
     }
 
@@ -117,50 +119,50 @@ class CommandExecutionServiceImplTest {
 
     @Test
     void executeReturnsSuccessAndPublishesEvent() {
-        when(commandService.findByDeviceIdAndCommandId(deviceId, commandId)).thenReturn(command);
+        when(commandRepository.findByDeviceIdAndCommandId(deviceId, commandId)).thenReturn(Optional.of(command));
         when(userService.getUser(userId)).thenReturn(user);
 
-        CommandExecution execution = service(strategyReturning(ExecutionOutcome.success("OK")))
+        CommandExecutionResponse execution = service(strategyReturning(ExecutionOutcome.success("OK")))
                 .execute(deviceId, commandId, userId, args);
 
-        assertEquals(ExecutionStatus.SUCCESS, execution.getStatus());
-        assertNotNull(execution.getId());
-        assertNotNull(execution.getCompletedAt());
-        assertSame(command, execution.getCommand());
-        assertSame(device, execution.getDevice());
-        assertSame(user, execution.getExecutedBy());
-        assertEquals(args, execution.getArgs());
+        assertEquals(ExecutionStatus.SUCCESS.name(), execution.status());
+        assertNotNull(execution.id());
+        assertNotNull(execution.completedAt());
+        assertEquals(commandId, execution.commandId());
+        assertEquals(deviceId, execution.deviceId());
+        assertEquals(userId, execution.executedById());
+        assertEquals(args, execution.args());
         verify(commandArgsValidator).validate(command.getArgsSchema(), args);
         verify(commandExecutionRepository, times(2)).save(any());
-        verify(eventPublisher).publishEvent(new CommandExecutedEvent(execution.getId(), ExecutionStatus.SUCCESS));
+        verify(eventPublisher).publishEvent(new CommandExecutedEvent(execution.id(), ExecutionStatus.SUCCESS));
     }
 
     @Test
     void executeWithoutUserLeavesExecutorEmpty() {
-        when(commandService.findByDeviceIdAndCommandId(deviceId, commandId)).thenReturn(command);
+        when(commandRepository.findByDeviceIdAndCommandId(deviceId, commandId)).thenReturn(Optional.of(command));
 
-        CommandExecution execution = service(strategyReturning(ExecutionOutcome.success("OK")))
+        CommandExecutionResponse execution = service(strategyReturning(ExecutionOutcome.success("OK")))
                 .execute(deviceId, commandId, null, args);
 
-        assertNull(execution.getExecutedBy());
+        assertNull(execution.executedById());
         verifyNoInteractions(userService);
     }
 
     @Test
     void executeReturnsFailedWhenStrategyReportsFailure() {
-        when(commandService.findByDeviceIdAndCommandId(deviceId, commandId)).thenReturn(command);
+        when(commandRepository.findByDeviceIdAndCommandId(deviceId, commandId)).thenReturn(Optional.of(command));
         when(userService.getUser(userId)).thenReturn(user);
 
-        CommandExecution execution = service(strategyReturning(ExecutionOutcome.rejected("Device rejected the command")))
+        CommandExecutionResponse execution = service(strategyReturning(ExecutionOutcome.rejected("Device rejected the command")))
                 .execute(deviceId, commandId, userId, args);
 
-        assertEquals(ExecutionStatus.FAILED, execution.getStatus());
-        verify(eventPublisher).publishEvent(new CommandExecutedEvent(execution.getId(), ExecutionStatus.FAILED));
+        assertEquals(ExecutionStatus.FAILED.name(), execution.status());
+        verify(eventPublisher).publishEvent(new CommandExecutedEvent(execution.id(), ExecutionStatus.FAILED));
     }
 
     @Test
     void executeThrowsWhenNoStrategySupportsCommand() {
-        when(commandService.findByDeviceIdAndCommandId(deviceId, commandId)).thenReturn(command);
+        when(commandRepository.findByDeviceIdAndCommandId(deviceId, commandId)).thenReturn(Optional.of(command));
         when(userService.getUser(userId)).thenReturn(user);
 
         CommandExecutionStrategy strategy = mock(CommandExecutionStrategy.class);
@@ -174,8 +176,18 @@ class CommandExecutionServiceImplTest {
     }
 
     @Test
+    void executeThrowsWhenCommandMissing() {
+        when(commandRepository.findByDeviceIdAndCommandId(deviceId, commandId)).thenReturn(Optional.empty());
+
+        assertThrows(CommandNotFoundException.class,
+                () -> service().execute(deviceId, commandId, userId, args));
+
+        verify(commandExecutionRepository, never()).save(any());
+    }
+
+    @Test
     void executeThrowsWhenUserDoesNotExist() {
-        when(commandService.findByDeviceIdAndCommandId(deviceId, commandId)).thenReturn(command);
+        when(commandRepository.findByDeviceIdAndCommandId(deviceId, commandId)).thenReturn(Optional.of(command));
         when(userService.getUser(userId)).thenThrow(new UserNotFoundException(userId));
 
         assertThrows(UserNotFoundException.class,
@@ -189,7 +201,8 @@ class CommandExecutionServiceImplTest {
         List<CommandExecution> journal = List.of(storedExecution(ExecutionStatus.SUCCESS));
         when(commandExecutionRepository.findJournalByDeviceId(deviceId)).thenReturn(journal);
 
-        assertEquals(journal, service().findJournal(deviceId, null));
+        assertEquals(journal.stream().map(CommandExecutionResponse::from).toList(),
+                service().findJournal(deviceId, null));
 
         verify(deviceService).findById(deviceId);
         verify(commandExecutionRepository, never())
@@ -202,7 +215,8 @@ class CommandExecutionServiceImplTest {
         when(commandExecutionRepository.findByDeviceIdAndExecutedByIdOrderByRequestedAtDesc(deviceId, userId))
                 .thenReturn(journal);
 
-        assertEquals(journal, service().findJournal(deviceId, userId));
+        assertEquals(journal.stream().map(CommandExecutionResponse::from).toList(),
+                service().findJournal(deviceId, userId));
 
         verify(commandExecutionRepository, never()).findJournalByDeviceId(any());
     }
@@ -221,7 +235,7 @@ class CommandExecutionServiceImplTest {
         CommandExecution execution = storedExecution(ExecutionStatus.SUCCESS);
         when(commandExecutionRepository.findByIdAndDeviceId(executionId, deviceId)).thenReturn(Optional.of(execution));
 
-        assertSame(execution, service().findById(deviceId, executionId));
+        assertEquals(CommandExecutionResponse.from(execution), service().findById(deviceId, executionId));
     }
 
     @Test
@@ -236,11 +250,11 @@ class CommandExecutionServiceImplTest {
         CommandExecution execution = storedExecution(ExecutionStatus.RUNNING);
         when(commandExecutionRepository.findByIdAndDeviceId(executionId, deviceId)).thenReturn(Optional.of(execution));
 
-        CommandExecution updated = service().changeStatus(deviceId, executionId, ExecutionStatus.TIMEOUT);
+        CommandExecutionResponse updated = service().changeStatus(deviceId, executionId, ExecutionStatus.TIMEOUT);
 
-        assertSame(execution, updated);
-        assertEquals(ExecutionStatus.TIMEOUT, updated.getStatus());
-        assertNotNull(updated.getCompletedAt());
+        assertEquals(ExecutionStatus.TIMEOUT.name(), updated.status());
+        assertNotNull(updated.completedAt());
+        assertEquals(ExecutionStatus.TIMEOUT, execution.getStatus());
     }
 
     @Test

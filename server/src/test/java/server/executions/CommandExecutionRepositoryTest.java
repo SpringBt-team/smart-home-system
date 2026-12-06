@@ -50,7 +50,7 @@ class CommandExecutionRepositoryTest {
 
         owner = em.persist(new User("owner@example.com", "hash", "Власник", NOW));
         guest = em.persist(new User("guest@example.com", "hash", "Гість", NOW));
-        lamp = em.persist(new Device("Лампа", DeviceType.LAMP, "token-lamp", NOW));
+        lamp = em.persist(new Device("Лампа", DeviceType.LAMP, NOW));
         setBrightness = em.persist(new Command(lamp, "set_brightness", "{}", RequiredRole.GUEST, NOW));
         turnOn = em.persist(new Command(lamp, "turn_on", "{}", RequiredRole.GUEST, NOW));
     }
@@ -127,7 +127,7 @@ class CommandExecutionRepositoryTest {
 
     @Test
     void findByIdAndDeviceIdIgnoresExecutionOfAnotherDevice() {
-        Device kettle = em.persist(new Device("Чайник", DeviceType.KETTLE, "token-kettle", NOW));
+        Device kettle = em.persist(new Device("Чайник", DeviceType.KETTLE, NOW));
         CommandExecution execution = persistExecution(turnOn, owner, Map.of(), 0);
         em.flush();
         em.clear();

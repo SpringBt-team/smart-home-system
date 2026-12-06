@@ -15,6 +15,7 @@ import server.devices.Device;
 import server.devices.DeviceNotFoundException;
 import server.devices.DeviceType;
 import server.executions.CommandExecution;
+import server.executions.CommandExecutionResponse;
 import server.devices.CommandExecutionNotFoundException;
 import server.executions.CommandExecutionService;
 import server.executions.ExecutionStatus;
@@ -59,7 +60,7 @@ class CommandExecutionControllerTest {
     private final UUID userId = UUID.randomUUID();
 
     private CommandExecution execution(Map<String, Object> args, User executedBy) {
-        Device device = new Device("Лампа", DeviceType.LAMP, "token", REQUESTED_AT);
+        Device device = new Device("Лампа", DeviceType.LAMP, REQUESTED_AT);
         ReflectionTestUtils.setField(device, "id", deviceId);
         Command command = new Command(device, "set_brightness", "{}", RequiredRole.GUEST, REQUESTED_AT);
         ReflectionTestUtils.setField(command, "id", commandId);
@@ -77,7 +78,7 @@ class CommandExecutionControllerTest {
     @Test
     void executeCommandReturns202WithLocationAndBody() throws Exception {
         when(commandExecutionService.execute(eq(deviceId), eq(commandId), eq(userId), anyMap()))
-                .thenReturn(execution(Map.of("brightness", 80), user()));
+                .thenReturn(CommandExecutionResponse.from(execution(Map.of("brightness", 80), user())));
 
         mockMvc.perform(post("/api/devices/{deviceId}/commands/{commandId}/executions", deviceId, commandId)
                         .header("X-User-Id", userId)
@@ -102,7 +103,7 @@ class CommandExecutionControllerTest {
     @Test
     void executeCommandWithoutUserHeaderPassesNullUser() throws Exception {
         when(commandExecutionService.execute(eq(deviceId), eq(commandId), isNull(), anyMap()))
-                .thenReturn(execution(Map.of(), null));
+                .thenReturn(CommandExecutionResponse.from(execution(Map.of(), null)));
 
         mockMvc.perform(post("/api/devices/{deviceId}/commands/{commandId}/executions", deviceId, commandId)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -175,7 +176,7 @@ class CommandExecutionControllerTest {
     @Test
     void journalReturnsExecutionsOfDevice() throws Exception {
         when(commandExecutionService.findJournal(deviceId, null))
-                .thenReturn(List.of(execution(Map.of("brightness", 80), user())));
+                .thenReturn(List.of(CommandExecutionResponse.from(execution(Map.of("brightness", 80), user()))));
 
         mockMvc.perform(get("/api/devices/{deviceId}/executions", deviceId))
                 .andExpect(status().isOk())
@@ -206,7 +207,7 @@ class CommandExecutionControllerTest {
 
     @Test
     void getByIdReturnsExecution() throws Exception {
-        when(commandExecutionService.findById(deviceId, executionId)).thenReturn(execution(Map.of(), user()));
+        when(commandExecutionService.findById(deviceId, executionId)).thenReturn(CommandExecutionResponse.from(execution(Map.of(), user())));
 
         mockMvc.perform(get("/api/devices/{deviceId}/executions/{executionId}", deviceId, executionId))
                 .andExpect(status().isOk())
@@ -227,7 +228,7 @@ class CommandExecutionControllerTest {
     void changeStatusReturnsUpdatedExecution() throws Exception {
         CommandExecution execution = execution(Map.of(), user());
         execution.transitionTo(ExecutionStatus.RUNNING).transitionTo(ExecutionStatus.TIMEOUT);
-        when(commandExecutionService.changeStatus(deviceId, executionId, ExecutionStatus.TIMEOUT)).thenReturn(execution);
+        when(commandExecutionService.changeStatus(deviceId, executionId, ExecutionStatus.TIMEOUT)).thenReturn(CommandExecutionResponse.from(execution));
 
         mockMvc.perform(patch("/api/devices/{deviceId}/executions/{executionId}", deviceId, executionId)
                         .contentType(MediaType.APPLICATION_JSON)

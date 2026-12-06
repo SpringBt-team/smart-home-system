@@ -15,7 +15,7 @@ class OpenApiConfig {
     OpenAPI smartHomeOpenApi() {
         return new OpenAPI()
                 .info(new Info()
-                        .title("Smart Home API")
+                        .title("API розумного дому")
                         .version("0.1.0")
                         .description("REST API системи керування розумним домом: користувачі, пристрої, "
                                 + "команди пристроїв, права доступу та журнал виконання команд."))

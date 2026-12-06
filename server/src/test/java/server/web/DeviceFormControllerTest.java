@@ -9,9 +9,12 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import server.devices.Device;
+import server.devices.DeviceResponse;
 import server.devices.DeviceService;
 import server.devices.DeviceType;
 import server.users.User;
+import server.users.UserAccount;
+import server.users.UserService;
 
 import java.time.Instant;
 import java.util.UUID;
@@ -46,6 +49,9 @@ class DeviceFormControllerTest {
     @MockitoBean
     private DeviceService deviceService;
 
+    @MockitoBean
+    private UserService userService;
+
     @Test
     void formShowsFieldsWithCsrfToken() throws Exception {
         mockMvc.perform(get("/devices/new").with(user(account(UUID.randomUUID()))))
@@ -59,8 +65,10 @@ class DeviceFormControllerTest {
     @Test
     void createMakesCurrentUserOwnerAndRedirectsWithFlash() throws Exception {
         User olena = account(UUID.randomUUID());
+        when(userService.findByEmail(olena.getEmail())).thenReturn(accountOf(olena));
         when(deviceService.create("Лампа", DeviceType.LAMP, olena.getId()))
-                .thenReturn(new Device("Лампа", DeviceType.LAMP, "token-123", Instant.parse("2026-01-01T00:00:00Z")));
+                .thenReturn(DeviceResponse.from(
+                        new Device("Лампа", DeviceType.LAMP, Instant.parse("2026-01-01T00:00:00Z"))));
 
         mockMvc.perform(post("/devices").with(user(olena)).with(csrf())
                         .param("name", " Лампа ")
@@ -120,6 +128,10 @@ class DeviceFormControllerTest {
                 .andExpect(status().isForbidden());
 
         verify(deviceService, never()).create(any(), any(), any());
+    }
+
+    private static UserAccount accountOf(User user) {
+        return new UserAccount(user.getId(), user.getEmail(), user.getName(), user.getCreatedAt());
     }
 
     private static User account(UUID id) {

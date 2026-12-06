@@ -6,7 +6,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import server.support.IntegrationTest;
-import server.devices.Device;
+import server.devices.DeviceResponse;
 import server.devices.DeviceService;
 import server.devices.DeviceType;
 import server.users.UserService;
@@ -100,44 +100,40 @@ class WebPagesTest {
 
     @Test
     void ownerCanViewDeviceAndCommandForm() throws Exception {
-        Device device = seedDevice();
+        DeviceResponse device = seedDevice();
 
-        mockMvc.perform(get("/devices/{id}", device.getId())
+        mockMvc.perform(get("/devices/{id}", device.id())
                         .with(user(userService.getUserByEmail("owner@example.com"))))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString(device.getName())))
+                .andExpect(content().string(containsString(device.name())))
                 .andExpect(content().string(containsString("Додати команду")))
-                .andExpect(content().string(org.hamcrest.Matchers.not(
-                        containsString(device.getConnectionToken()))))
                 .andExpect(content().string(org.hamcrest.Matchers.not(
                         containsString("not-displayed"))));
     }
 
     @Test
     void guestCanViewDeviceButNotCommandForm() throws Exception {
-        Device device = seedDevice();
+        DeviceResponse device = seedDevice();
 
-        mockMvc.perform(get("/devices/{id}", device.getId())
+        mockMvc.perform(get("/devices/{id}", device.id())
                         .with(user(userService.getUserByEmail("guest@example.com"))))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString(device.getName())))
+                .andExpect(content().string(containsString(device.name())))
                 .andExpect(content().string(org.hamcrest.Matchers.not(
                         containsString("Add command"))))
                 .andExpect(content().string(org.hamcrest.Matchers.not(
                         containsString("Додати команду"))))
-                .andExpect(content().string(org.hamcrest.Matchers.not(
-                        containsString(device.getConnectionToken()))))
                 .andExpect(content().string(org.hamcrest.Matchers.not(
                         containsString("not-displayed"))));
     }
 
     @Test
     void guestCannotPostCommandDirectly() throws Exception {
-        Device device = seedDevice();
+        DeviceResponse device = seedDevice();
         var guest = userService.getUserByEmail("guest@example.com");
 
         mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
-                        .post("/devices/{id}/commands", device.getId())
+                        .post("/devices/{id}/commands", device.id())
                         .with(user(guest))
                         .with(csrf())
                         .param("name", "")
@@ -146,7 +142,7 @@ class WebPagesTest {
                 .andExpect(status().isForbidden());
 
         mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
-                        .post("/devices/{id}/commands", device.getId())
+                        .post("/devices/{id}/commands", device.id())
                         .with(user(guest))
                         .with(csrf())
                         .param("name", "guest_command")
@@ -157,12 +153,12 @@ class WebPagesTest {
 
     @Test
     void foreignAndMissingDevicesReturnNotFound() throws Exception {
-        Device foreignDevice = deviceService.create(
+        DeviceResponse foreignDevice = deviceService.create(
                 "Foreign device",
                 DeviceType.LAMP,
                 userService.getUserByEmail("stranger@example.com").getId());
 
-        mockMvc.perform(get("/devices/{id}", foreignDevice.getId())
+        mockMvc.perform(get("/devices/{id}", foreignDevice.id())
                         .with(user(userService.getUserByEmail("guest@example.com"))))
                 .andExpect(status().isNotFound());
 
@@ -171,9 +167,9 @@ class WebPagesTest {
                 .andExpect(status().isNotFound());
     }
 
-    private Device seedDevice() {
+    private DeviceResponse seedDevice() {
         return deviceService.findAll(null).stream()
-                .filter(device -> "Seed Lamp".equals(device.getName()))
+                .filter(device -> "Seed Lamp".equals(device.name()))
                 .findFirst()
                 .orElseThrow();
     }

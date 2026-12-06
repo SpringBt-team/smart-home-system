@@ -39,7 +39,7 @@ class ActuatorSecurityConfiguration {
                 .securityMatcher(EndpointRequest.toAnyEndpoint())
                 .authenticationManager(new ProviderManager(provider))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(EndpointRequest.to("health")).permitAll()
+                        .requestMatchers(EndpointRequest.to("health", "info")).permitAll()
                         .anyRequest().hasRole("ADMIN"))
                 .httpBasic(Customizer.withDefaults())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))

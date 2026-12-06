@@ -12,6 +12,7 @@ public interface UserService {
 
     Optional<UserAccount> authenticate(String name, String rawPassword);
 
+    UserAccount findByEmail(String email);
     User getUser(UUID id);
     User getUserByEmail(String email);
     List<UserAccount> findAll(String query);

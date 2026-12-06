@@ -45,7 +45,7 @@ class CommandRepositoryTest {
     }
 
     private Device saveDevice(String name) {
-        return deviceRepository.saveAndFlush(new Device(name, DeviceType.LAMP, UUID.randomUUID().toString(), now));
+        return deviceRepository.saveAndFlush(new Device(name, DeviceType.LAMP, now));
     }
 
     private Command save(Device device, String name, RequiredRole role) {

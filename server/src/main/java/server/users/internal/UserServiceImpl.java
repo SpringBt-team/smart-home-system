@@ -55,6 +55,12 @@ class UserServiceImpl implements UserService {
 
     @Override
     @Transactional(readOnly = true)
+    public UserAccount findByEmail(String email) {
+        return toAccount(getUserByEmail(email));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public User getUser(UUID id) {
         return userRepository.findById(id).orElseThrow(() -> new UserNotFoundException(id));
     }

@@ -40,3 +40,5 @@ application-local.yaml
 gradle.properties 
 bin/
 logs/
+/server/exports/
+/exports/

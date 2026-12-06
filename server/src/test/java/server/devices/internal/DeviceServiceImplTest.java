@@ -10,8 +10,11 @@ import server.devices.AccessRole;
 import server.devices.Device;
 import server.devices.DeviceAccess;
 import server.devices.DeviceAccessRepository;
+import server.devices.DeviceAccessResponse;
 import server.devices.DeviceNotFoundException;
 import server.devices.DeviceRepository;
+import server.devices.DeviceResponse;
+import server.devices.DeviceSummary;
 import server.devices.DeviceType;
 import server.devices.UserDevice;
 import server.users.User;
@@ -26,12 +29,10 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -60,15 +61,14 @@ class DeviceServiceImplTest {
 	void createsDeviceWithoutOwnerAndSavesIt() {
 		when(deviceRepository.save(any(Device.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-		Device result = deviceService.create("Living room lamp", DeviceType.LAMP, null);
+		DeviceResponse result = deviceService.create("Living room lamp", DeviceType.LAMP, null);
 
-		assertNull(result.getId());
-		assertEquals("Living room lamp", result.getName());
-		assertEquals(DeviceType.LAMP, result.getType());
-		assertNotNull(result.getConnectionToken());
-		assertEquals(NOW, result.getCreatedAt());
-		assertTrue(result.getAccesses().isEmpty());
-		verify(deviceRepository).save(result);
+		assertNull(result.id());
+		assertEquals("Living room lamp", result.name());
+		assertEquals(DeviceType.LAMP, result.type());
+		assertEquals(NOW, result.createdAt());
+		assertTrue(result.accesses().isEmpty());
+		verify(deviceRepository).save(any(Device.class));
 		verifyNoInteractions(userService);
 	}
 
@@ -79,15 +79,15 @@ class DeviceServiceImplTest {
 		when(userService.getUser(ownerId)).thenReturn(owner);
 		when(deviceRepository.save(any(Device.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-		Device result = deviceService.create("Living room lamp", DeviceType.LAMP, ownerId);
+		DeviceResponse result = deviceService.create("Living room lamp", DeviceType.LAMP, ownerId);
 
-		assertEquals(1, result.getAccesses().size());
-		DeviceAccess access = result.getAccesses().iterator().next();
-		assertEquals(AccessRole.OWNER, access.getRole());
-		assertEquals(ownerId, access.getUserId());
-		assertEquals(ownerId, access.getGrantedById());
-		assertEquals(NOW, access.getGrantedAt());
-		verify(deviceRepository).save(result);
+		assertEquals(1, result.accesses().size());
+		DeviceAccessResponse access = result.accesses().getFirst();
+		assertEquals(AccessRole.OWNER, access.role());
+		assertEquals(ownerId, access.userId());
+		assertEquals(ownerId, access.grantedBy());
+		assertEquals(NOW, access.grantedAt());
+		verify(deviceRepository).save(any(Device.class));
 	}
 
 	@Test
@@ -104,12 +104,12 @@ class DeviceServiceImplTest {
 	@Test
 	void findsExistingDevice() {
 		UUID deviceId = UUID.randomUUID();
-		Device device = new Device("Kettle", DeviceType.KETTLE, "token", NOW);
+		Device device = new Device("Kettle", DeviceType.KETTLE, NOW);
 		when(deviceRepository.findById(deviceId)).thenReturn(Optional.of(device));
 
-		Device result = deviceService.findById(deviceId);
+		DeviceSummary result = deviceService.findById(deviceId);
 
-		assertEquals(device, result);
+		assertEquals(DeviceSummary.from(device), result);
 		verify(deviceRepository).findById(deviceId);
 	}
 
@@ -125,31 +125,27 @@ class DeviceServiceImplTest {
 	void findsAccessRoleForUserAndDevice() {
 		UUID deviceId = UUID.randomUUID();
 		UUID userId = UUID.randomUUID();
-		Device device = new Device("Lamp", DeviceType.LAMP, "token", NOW);
-		ReflectionTestUtils.setField(device, "id", deviceId);
-		User user = userWithId(userId);
-		DeviceAccess access = new DeviceAccess(device, user, AccessRole.GUEST, user, NOW);
-		when(deviceAccessRepository.findAllByUserIdWithDevice(userId)).thenReturn(List.of(access));
+		when(deviceAccessRepository.findRole(deviceId, userId)).thenReturn(Optional.of(AccessRole.GUEST));
 
 		assertEquals(Optional.of(AccessRole.GUEST), deviceService.findRole(deviceId, userId));
 	}
 
 	@Test
 	void findAllWithoutTypeLoadsAllDevicesWithAccesses() {
-		List<Device> devices = List.of(new Device("Kettle", DeviceType.KETTLE, "token", NOW));
+		List<Device> devices = List.of(new Device("Kettle", DeviceType.KETTLE, NOW));
 		when(deviceRepository.findAllWithAccesses()).thenReturn(devices);
 
-		assertEquals(devices, deviceService.findAll(null));
+		assertEquals(devices.stream().map(DeviceResponse::from).toList(), deviceService.findAll(null));
 
 		verify(deviceRepository, never()).findByTypeOrderByNameAsc(any());
 	}
 
 	@Test
 	void findAllWithTypeFiltersByType() {
-		List<Device> devices = List.of(new Device("Lamp", DeviceType.LAMP, "token", NOW));
+		List<Device> devices = List.of(new Device("Lamp", DeviceType.LAMP, NOW));
 		when(deviceRepository.findByTypeOrderByNameAsc(DeviceType.LAMP)).thenReturn(devices);
 
-		assertEquals(devices, deviceService.findAll(DeviceType.LAMP));
+		assertEquals(devices.stream().map(DeviceResponse::from).toList(), deviceService.findAll(DeviceType.LAMP));
 
 		verify(deviceRepository, never()).findAllWithAccesses();
 	}
@@ -157,10 +153,10 @@ class DeviceServiceImplTest {
 	@Test
 	void getWithAccessesReturnsDevice() {
 		UUID deviceId = UUID.randomUUID();
-		Device device = new Device("Kettle", DeviceType.KETTLE, "token", NOW);
+		Device device = new Device("Kettle", DeviceType.KETTLE, NOW);
 		when(deviceRepository.findByIdWithAccesses(deviceId)).thenReturn(Optional.of(device));
 
-		assertEquals(device, deviceService.getWithAccesses(deviceId));
+		assertEquals(DeviceResponse.from(device), deviceService.getWithAccesses(deviceId));
 	}
 
 	@Test
@@ -174,12 +170,12 @@ class DeviceServiceImplTest {
 	@Test
 	void renameChangesDeviceName() {
 		UUID deviceId = UUID.randomUUID();
-		Device device = new Device("Old name", DeviceType.LAMP, "token", NOW);
+		Device device = new Device("Old name", DeviceType.LAMP, NOW);
 		when(deviceRepository.findByIdWithAccesses(deviceId)).thenReturn(Optional.of(device));
 
-		Device result = deviceService.rename(deviceId, "New name");
+		DeviceResponse result = deviceService.rename(deviceId, "New name");
 
-		assertEquals("New name", result.getName());
+		assertEquals("New name", result.name());
 	}
 
 	@Test
@@ -193,7 +189,7 @@ class DeviceServiceImplTest {
 	@Test
 	void deleteRemovesExistingDevice() {
 		UUID deviceId = UUID.randomUUID();
-		Device device = new Device("Kettle", DeviceType.KETTLE, "token", NOW);
+		Device device = new Device("Kettle", DeviceType.KETTLE, NOW);
 		when(deviceRepository.findById(deviceId)).thenReturn(Optional.of(device));
 
 		deviceService.delete(deviceId);
@@ -240,49 +236,28 @@ class DeviceServiceImplTest {
 		List<UserDevice> result = deviceService.findAllForUser(UUID.fromString(userId.toString()));
 
 		assertEquals(List.of(
-				new UserDevice(lamp, AccessRole.OWNER),
-				new UserDevice(kettle, AccessRole.GUEST)), result);
-	}
-
-	@Test
-	void findRoleReturnsUsersRoleOnDevice() {
-		UUID userId = UUID.randomUUID();
-		User user = userWithId(userId);
-		User owner = userWithId(UUID.randomUUID());
-		Device kettle = deviceWithId("Kettle", DeviceType.KETTLE);
-		givenAccesses(List.of(
-				new DeviceAccess(kettle, owner, AccessRole.OWNER, owner, NOW),
-				new DeviceAccess(kettle, user, AccessRole.GUEST, owner, NOW)));
-
-		// Separate UUID objects with the same values, like the ids that arrive with a request.
-		Optional<AccessRole> result = deviceService.findRole(
-				UUID.fromString(kettle.getId().toString()), UUID.fromString(userId.toString()));
-
-		assertEquals(Optional.of(AccessRole.GUEST), result);
+				new UserDevice(DeviceSummary.from(lamp), AccessRole.OWNER),
+				new UserDevice(DeviceSummary.from(kettle), AccessRole.GUEST)), result);
 	}
 
 	@Test
 	void findRoleIsEmptyWhenUserHasNoAccess() {
-		User owner = userWithId(UUID.randomUUID());
-		Device kettle = deviceWithId("Kettle", DeviceType.KETTLE);
-		givenAccesses(List.of(new DeviceAccess(kettle, owner, AccessRole.OWNER, owner, NOW)));
+		UUID deviceId = UUID.randomUUID();
+		UUID userId = UUID.randomUUID();
+		when(deviceAccessRepository.findRole(deviceId, userId)).thenReturn(Optional.empty());
 
-		Optional<AccessRole> result = deviceService.findRole(kettle.getId(), UUID.randomUUID());
-
-		assertEquals(Optional.empty(), result);
+		assertEquals(Optional.empty(), deviceService.findRole(deviceId, userId));
 	}
 
-	// Stubs both ways of loading accesses, so the tests don't depend on which one the service uses.
 	private void givenAccesses(List<DeviceAccess> accesses) {
-		lenient().when(deviceAccessRepository.findAll()).thenReturn(accesses);
-		lenient().when(deviceAccessRepository.findAllByUserIdWithDevice(any())).thenAnswer(invocation -> {
+		when(deviceAccessRepository.findAllByUserIdWithDevice(any())).thenAnswer(invocation -> {
 			UUID userId = invocation.getArgument(0);
 			return accesses.stream().filter(access -> access.getUserId().equals(userId)).toList();
 		});
 	}
 
 	private static Device deviceWithId(String name, DeviceType type) {
-		Device device = new Device(name, type, "token", NOW);
+		Device device = new Device(name, type, NOW);
 		ReflectionTestUtils.setField(device, "id", UUID.randomUUID());
 		return device;
 	}

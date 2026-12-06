@@ -11,9 +11,12 @@ import org.springframework.test.web.servlet.MockMvc;
 import server.devices.AccessRole;
 import server.devices.Device;
 import server.devices.DeviceService;
+import server.devices.DeviceSummary;
 import server.devices.DeviceType;
 import server.devices.UserDevice;
 import server.users.User;
+import server.users.UserAccount;
+import server.users.UserService;
 
 import java.time.Instant;
 import java.util.List;
@@ -43,6 +46,9 @@ class DeviceListControllerTest {
     @MockitoBean
     private DeviceService deviceService;
 
+    @MockitoBean
+    private UserService userService;
+
     @Test
     void listShowsCurrentUsersDevicesWithRoles() throws Exception {
         User olena = account(UUID.randomUUID());
@@ -50,8 +56,9 @@ class DeviceListControllerTest {
         Device lamp = device(lampId, "Лампа", DeviceType.LAMP);
         Device kettle = device(UUID.randomUUID(), "Чайник", DeviceType.KETTLE);
         List<UserDevice> devices = List.of(
-                new UserDevice(lamp, AccessRole.OWNER),
-                new UserDevice(kettle, AccessRole.GUEST));
+                new UserDevice(DeviceSummary.from(lamp), AccessRole.OWNER),
+                new UserDevice(DeviceSummary.from(kettle), AccessRole.GUEST));
+        when(userService.findByEmail(olena.getEmail())).thenReturn(accountOf(olena));
         when(deviceService.findAllForUser(olena.getId())).thenReturn(devices);
 
         mockMvc.perform(get("/devices").with(user(olena)))
@@ -70,6 +77,7 @@ class DeviceListControllerTest {
     @Test
     void listShowsEmptyStateWhenUserHasNoDevices() throws Exception {
         User olena = account(UUID.randomUUID());
+        when(userService.findByEmail(olena.getEmail())).thenReturn(accountOf(olena));
         when(deviceService.findAllForUser(olena.getId())).thenReturn(List.of());
 
         mockMvc.perform(get("/devices").with(user(olena)))
@@ -81,6 +89,7 @@ class DeviceListControllerTest {
     @Test
     void listShowsFlashMessage() throws Exception {
         User olena = account(UUID.randomUUID());
+        when(userService.findByEmail(olena.getEmail())).thenReturn(accountOf(olena));
         when(deviceService.findAllForUser(olena.getId())).thenReturn(List.of());
 
         mockMvc.perform(get("/devices").with(user(olena)).flashAttr("success", "Пристрій «Лампа» додано"))
@@ -92,11 +101,16 @@ class DeviceListControllerTest {
     @Test
     void listHasNoFlashMessageByDefault() throws Exception {
         User olena = account(UUID.randomUUID());
+        when(userService.findByEmail(olena.getEmail())).thenReturn(accountOf(olena));
         when(deviceService.findAllForUser(olena.getId())).thenReturn(List.of());
 
         mockMvc.perform(get("/devices").with(user(olena)))
                 .andExpect(status().isOk())
                 .andExpect(content().string(not(containsString("alert-success"))));
+    }
+
+    private static UserAccount accountOf(User user) {
+        return new UserAccount(user.getId(), user.getEmail(), user.getName(), user.getCreatedAt());
     }
 
     private static User account(UUID id) {
@@ -106,7 +120,7 @@ class DeviceListControllerTest {
     }
 
     private static Device device(UUID id, String name, DeviceType type) {
-        Device device = new Device(name, type, "token-123", Instant.parse("2026-01-01T12:00:00Z"));
+        Device device = new Device(name, type, Instant.parse("2026-01-01T12:00:00Z"));
         ReflectionTestUtils.setField(device, "id", id);
         return device;
     }

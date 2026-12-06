@@ -1,24 +1,29 @@
 package server.web;
 
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import server.devices.DeviceService;
-import server.users.User;
+import server.users.UserService;
+
+import java.security.Principal;
+import java.util.UUID;
 
 @Controller
 class DeviceListController {
 
     private final DeviceService deviceService;
+    private final UserService userService;
 
-    DeviceListController(DeviceService deviceService) {
+    DeviceListController(DeviceService deviceService, UserService userService) {
         this.deviceService = deviceService;
+        this.userService = userService;
     }
 
     @GetMapping("/devices")
-    String list(@AuthenticationPrincipal User user, Model model) {
-        model.addAttribute("devices", deviceService.findAllForUser(user.getId()));
+    String list(Principal principal, Model model) {
+        UUID userId = userService.findByEmail(principal.getName()).id();
+        model.addAttribute("devices", deviceService.findAllForUser(userId));
         return "devices/list";
     }
 }

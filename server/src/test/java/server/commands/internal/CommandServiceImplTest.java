@@ -3,6 +3,7 @@ package server.commands.internal;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -11,10 +12,11 @@ import server.commands.Command;
 import server.commands.CommandAlreadyExistsException;
 import server.commands.CommandRepository;
 import server.commands.CommandNotFoundException;
+import server.commands.CommandResponse;
 import server.commands.RequiredRole;
 import server.devices.Device;
 import server.devices.DeviceNotFoundException;
-import server.devices.DeviceService;
+import server.devices.DeviceRepository;
 import server.devices.DeviceType;
 
 import java.time.Clock;
@@ -38,31 +40,34 @@ class CommandServiceImplTest {
     @Mock
     CommandRepository commandRepository;
     @Mock
-    DeviceService deviceService;
+    DeviceRepository deviceRepository;
     CommandServiceImpl commandService;
 
     @BeforeEach
     void setUp() {
-        commandService = new CommandServiceImpl(commandRepository, deviceService, Clock.systemUTC());
+        commandService = new CommandServiceImpl(commandRepository, deviceRepository, Clock.systemUTC());
     }
 
     @Test
     void createsCommandWhenDeviceExists() {
         UUID deviceId = UUID.randomUUID();
         Device device = mock(Device.class);
-        when(deviceService.findById(deviceId)).thenReturn(device);
+        when(deviceRepository.findById(deviceId)).thenReturn(Optional.of(device));
         when(commandRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
-        Command result = commandService.create(deviceId, "turn_on", "{}", RequiredRole.GUEST);
+        CommandResponse result = commandService.create(deviceId, "turn_on", "{}", RequiredRole.GUEST);
 
-        assertSame(device, result.getDevice());
-        verify(commandRepository).save(any());
+        ArgumentCaptor<Command> saved = ArgumentCaptor.forClass(Command.class);
+        verify(commandRepository).save(saved.capture());
+        assertSame(device, saved.getValue().getDevice());
+        assertEquals("turn_on", result.name());
+        assertEquals(RequiredRole.GUEST.name(), result.requiredRole());
     }
 
     @Test
     void throwsWhenDeviceMissing() {
         UUID deviceId = UUID.randomUUID();
-        when(deviceService.findById(deviceId)).thenThrow(new DeviceNotFoundException(deviceId));
+        when(deviceRepository.findById(deviceId)).thenReturn(Optional.empty());
 
         assertThrows(DeviceNotFoundException.class, () ->
                 commandService.create(deviceId, "turn_on", "{}", RequiredRole.GUEST));
@@ -70,19 +75,9 @@ class CommandServiceImplTest {
     }
 
     @Test
-    void throwsWhenCommandMissing() {
-        UUID deviceId = UUID.randomUUID(), commandId = UUID.randomUUID();
-        when(commandRepository.findByDeviceIdAndCommandId(deviceId, commandId))
-                .thenReturn(Optional.empty());
-
-        assertThrows(CommandNotFoundException.class, () ->
-                commandService.findByDeviceIdAndCommandId(deviceId, commandId));
-    }
-
-    @Test
     void createThrowsWhenNameAlreadyExistsOnDevice() {
         UUID deviceId = UUID.randomUUID();
-        when(deviceService.findById(deviceId)).thenReturn(mock(Device.class));
+        when(deviceRepository.findById(deviceId)).thenReturn(Optional.of(mock(Device.class)));
         when(commandRepository.existsByDeviceIdAndName(deviceId, "turn_on")).thenReturn(true);
 
         assertThrows(CommandAlreadyExistsException.class, () ->
@@ -93,7 +88,7 @@ class CommandServiceImplTest {
     @Test
     void createThrowsWhenConstraintFiresOnConcurrentDuplicate() {
         UUID deviceId = UUID.randomUUID();
-        when(deviceService.findById(deviceId)).thenReturn(mock(Device.class));
+        when(deviceRepository.findById(deviceId)).thenReturn(Optional.of(mock(Device.class)));
         when(commandRepository.existsByDeviceIdAndName(deviceId, "turn_on")).thenReturn(false);
         when(commandRepository.save(any())).thenThrow(new DataIntegrityViolationException("duplicate"));
 
@@ -105,27 +100,29 @@ class CommandServiceImplTest {
     void findAllByDeviceWithoutRoleReturnsAllCommands() {
         UUID deviceId = UUID.randomUUID();
         List<Command> commands = List.of(command(deviceId, "turn_on"));
-        when(deviceService.findById(deviceId)).thenReturn(mock(Device.class));
+        when(deviceRepository.existsById(deviceId)).thenReturn(true);
         when(commandRepository.findByDeviceIdOrderByNameAsc(deviceId)).thenReturn(commands);
 
-        assertEquals(commands, commandService.findAllByDevice(deviceId, null));
+        assertEquals(List.of("turn_on"),
+                commandService.findAllByDevice(deviceId, null).stream().map(CommandResponse::name).toList());
     }
 
     @Test
     void findAllByDeviceWithRoleFiltersByRole() {
         UUID deviceId = UUID.randomUUID();
         List<Command> commands = List.of(command(deviceId, "set_mode"));
-        when(deviceService.findById(deviceId)).thenReturn(mock(Device.class));
+        when(deviceRepository.existsById(deviceId)).thenReturn(true);
         when(commandRepository.findByDeviceIdAndRequiredRoleOrderByNameAsc(deviceId, RequiredRole.OWNER))
                 .thenReturn(commands);
 
-        assertEquals(commands, commandService.findAllByDevice(deviceId, RequiredRole.OWNER));
+        assertEquals(List.of("set_mode"),
+                commandService.findAllByDevice(deviceId, RequiredRole.OWNER).stream().map(CommandResponse::name).toList());
     }
 
     @Test
     void findAllByDeviceThrowsWhenDeviceMissing() {
         UUID deviceId = UUID.randomUUID();
-        when(deviceService.findById(deviceId)).thenThrow(new DeviceNotFoundException(deviceId));
+        when(deviceRepository.existsById(deviceId)).thenReturn(false);
 
         assertThrows(DeviceNotFoundException.class, () -> commandService.findAllByDevice(deviceId, null));
         verifyNoInteractions(commandRepository);
@@ -175,7 +172,7 @@ class CommandServiceImplTest {
     }
 
     private static Command command(UUID deviceId, String name) {
-        Device device = new Device("Lamp", DeviceType.LAMP, "token", Instant.now());
+        Device device = new Device("Lamp", DeviceType.LAMP, Instant.now());
         ReflectionTestUtils.setField(device, "id", deviceId);
         return new Command(device, name, "{}", RequiredRole.GUEST, Instant.now());
     }

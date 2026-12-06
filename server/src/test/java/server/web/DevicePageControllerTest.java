@@ -11,14 +11,17 @@ import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.validation.BindingResult;
 import server.commands.Command;
 import server.commands.CommandAlreadyExistsException;
+import server.commands.CommandResponse;
 import server.commands.CommandService;
 import server.commands.RequiredRole;
 import server.devices.AccessRole;
 import server.devices.Device;
 import server.devices.DeviceNotFoundException;
 import server.devices.DeviceService;
+import server.devices.DeviceSummary;
 import server.devices.DeviceType;
 import server.users.User;
+import server.users.UserAccount;
 import server.users.UserService;
 
 import java.time.Instant;
@@ -58,10 +61,10 @@ class DevicePageControllerTest {
     void guestSeesOnlyGuestCommandsAndNoCreationForm() throws Exception {
         UUID deviceId = UUID.randomUUID();
         User guest = user(UUID.randomUUID());
-        when(userService.getUserByEmail(guest.getEmail())).thenReturn(guest);
+        when(userService.findByEmail(guest.getEmail())).thenReturn(accountOf(guest));
         when(deviceService.findById(deviceId)).thenReturn(device(deviceId));
         when(deviceService.findRole(deviceId, guest.getId())).thenReturn(Optional.of(AccessRole.GUEST));
-        List<Command> commands = List.of(command(deviceId, "guest_command", RequiredRole.GUEST));
+        List<CommandResponse> commands = List.of(command(deviceId, "guest_command", RequiredRole.GUEST));
         when(commandService.findAllByDevice(deviceId, RequiredRole.GUEST))
                 .thenReturn(commands);
 
@@ -79,10 +82,10 @@ class DevicePageControllerTest {
     void ownerSeesAllCommandsAndCreationForm() throws Exception {
         UUID deviceId = UUID.randomUUID();
         User owner = user(UUID.randomUUID());
-        when(userService.getUserByEmail(owner.getEmail())).thenReturn(owner);
+        when(userService.findByEmail(owner.getEmail())).thenReturn(accountOf(owner));
         when(deviceService.findById(deviceId)).thenReturn(device(deviceId));
         when(deviceService.findRole(deviceId, owner.getId())).thenReturn(Optional.of(AccessRole.OWNER));
-        List<Command> commands = List.of(command(deviceId, "owner_command", RequiredRole.OWNER));
+        List<CommandResponse> commands = List.of(command(deviceId, "owner_command", RequiredRole.OWNER));
         when(commandService.findAllByDevice(deviceId, null))
                 .thenReturn(commands);
 
@@ -109,7 +112,7 @@ class DevicePageControllerTest {
     void foreignDeviceReturnsNotFound() throws Exception {
         UUID deviceId = UUID.randomUUID();
         User guest = user(UUID.randomUUID());
-        when(userService.getUserByEmail(guest.getEmail())).thenReturn(guest);
+        when(userService.findByEmail(guest.getEmail())).thenReturn(accountOf(guest));
         when(deviceService.findById(deviceId)).thenReturn(device(deviceId));
         when(deviceService.findRole(deviceId, guest.getId())).thenReturn(Optional.empty());
 
@@ -173,16 +176,24 @@ class DevicePageControllerTest {
         verify(commandService).create(deviceId, "new_command", "{}", RequiredRole.GUEST);
     }
 
-    private static Device device(UUID id) {
-        Device device = new Device("Test device", DeviceType.LAMP, "not-displayed", CREATED_AT);
+    private static DeviceSummary device(UUID id) {
+        return DeviceSummary.from(deviceEntity(id));
+    }
+
+    private static Device deviceEntity(UUID id) {
+        Device device = new Device("Test device", DeviceType.LAMP, CREATED_AT);
         ReflectionTestUtils.setField(device, "id", id);
         return device;
     }
 
-    private static Command command(UUID deviceId, String name, RequiredRole role) {
-        Command command = new Command(device(deviceId), name, "{}", role, CREATED_AT);
+    private static CommandResponse command(UUID deviceId, String name, RequiredRole role) {
+        Command command = new Command(deviceEntity(deviceId), name, "{}", role, CREATED_AT);
         ReflectionTestUtils.setField(command, "id", UUID.randomUUID());
-        return command;
+        return CommandResponse.from(command);
+    }
+
+    private static UserAccount accountOf(User user) {
+        return new UserAccount(user.getId(), user.getEmail(), user.getName(), user.getCreatedAt());
     }
 
     private static User user(UUID id) {

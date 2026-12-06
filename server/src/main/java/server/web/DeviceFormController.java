@@ -1,7 +1,6 @@
 package server.web;
 
 import jakarta.validation.Valid;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -9,18 +8,23 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
-import server.devices.Device;
+import server.devices.DeviceResponse;
 import server.devices.DeviceService;
 import server.devices.DeviceType;
-import server.users.User;
+import server.users.UserService;
+
+import java.security.Principal;
+import java.util.UUID;
 
 @Controller
 class DeviceFormController {
 
     private final DeviceService deviceService;
+    private final UserService userService;
 
-    DeviceFormController(DeviceService deviceService) {
+    DeviceFormController(DeviceService deviceService, UserService userService) {
         this.deviceService = deviceService;
+        this.userService = userService;
     }
 
     @GetMapping("/devices/new")
@@ -31,7 +35,7 @@ class DeviceFormController {
     }
 
     @PostMapping("/devices")
-    String create(@AuthenticationPrincipal User user,
+    String create(Principal principal,
                   @Valid @ModelAttribute("form") CreateDeviceForm form,
                   BindingResult bindingResult,
                   Model model,
@@ -40,8 +44,9 @@ class DeviceFormController {
             model.addAttribute("types", DeviceType.values());
             return "devices/new";
         }
-        Device device = deviceService.create(form.name().strip(), form.type(), user.getId());
-        redirectAttributes.addFlashAttribute("success", "Пристрій «" + device.getName() + "» додано");
+        UUID userId = userService.findByEmail(principal.getName()).id();
+        DeviceResponse device = deviceService.create(form.name().strip(), form.type(), userId);
+        redirectAttributes.addFlashAttribute("success", "Пристрій «" + device.name() + "» додано");
         return "redirect:/devices";
     }
 }

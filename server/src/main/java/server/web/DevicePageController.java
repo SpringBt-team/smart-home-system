@@ -14,10 +14,10 @@ import server.commands.CommandAlreadyExistsException;
 import server.commands.CommandService;
 import server.commands.RequiredRole;
 import server.devices.AccessRole;
-import server.devices.Device;
+import server.devices.DeviceSummary;
 import server.devices.DeviceNotFoundException;
 import server.devices.DeviceService;
-import server.users.User;
+import server.users.UserAccount;
 import server.users.UserService;
 
 import java.security.Principal;
@@ -46,9 +46,9 @@ class DevicePageController {
             @PathVariable("id") UUID id,
             Principal principal,
             Model model) {
-        Device device = deviceService.findById(id);
-        User user = userService.getUserByEmail(principal.getName());
-        AccessRole accessRole = deviceService.findRole(id, user.getId())
+        DeviceSummary device = deviceService.findById(id);
+        UserAccount user = userService.findByEmail(principal.getName());
+        AccessRole accessRole = deviceService.findRole(id, user.id())
                 .orElseThrow(() -> new DeviceNotFoundException(id));
         boolean isOwner = accessRole == AccessRole.OWNER;
 

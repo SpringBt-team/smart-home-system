@@ -8,7 +8,7 @@ import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import server.support.IntegrationTest;
-import server.devices.Device;
+import server.devices.DeviceResponse;
 import server.devices.DeviceService;
 
 import java.util.List;
@@ -120,14 +120,14 @@ class WebSecurityTest {
 
     @Test
     void guestSeesNoAddCommandFormAndCannotPostCommand() throws Exception {
-        Device lamp = seedLamp();
+        DeviceResponse lamp = seedLamp();
         MockHttpSession guest = loginAs("guest@example.com");
 
-        mockMvc.perform(get("/devices/{id}", lamp.getId()).session(guest))
+        mockMvc.perform(get("/devices/{id}", lamp.id()).session(guest))
                 .andExpect(status().isOk())
                 .andExpect(content().string(not(containsString("Додати команду"))));
 
-        mockMvc.perform(post("/devices/{id}/commands", lamp.getId()).session(guest).with(csrf())
+        mockMvc.perform(post("/devices/{id}/commands", lamp.id()).session(guest).with(csrf())
                         .param("name", "guest_command")
                         .param("argsSchema", "{}")
                         .param("requiredRole", "GUEST"))
@@ -136,10 +136,10 @@ class WebSecurityTest {
 
     @Test
     void ownerSeesAddCommandForm() throws Exception {
-        Device lamp = seedLamp();
+        DeviceResponse lamp = seedLamp();
         MockHttpSession owner = loginAs("owner@example.com");
 
-        mockMvc.perform(get("/devices/{id}", lamp.getId()).session(owner))
+        mockMvc.perform(get("/devices/{id}", lamp.id()).session(owner))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Додати команду")))
                 .andExpect(content().string(containsString("name=\"_csrf\"")));
@@ -147,10 +147,10 @@ class WebSecurityTest {
 
     @Test
     void userWithoutAccessGetsNotFoundForForeignDevice() throws Exception {
-        Device lamp = seedLamp();
+        DeviceResponse lamp = seedLamp();
         MockHttpSession stranger = loginAs("stranger@example.com");
 
-        mockMvc.perform(get("/devices/{id}", lamp.getId()).session(stranger))
+        mockMvc.perform(get("/devices/{id}", lamp.id()).session(stranger))
                 .andExpect(status().isNotFound());
     }
 
@@ -203,9 +203,9 @@ class WebSecurityTest {
         return JsonPath.read(result.getResponse().getContentAsString(), "$.accessToken");
     }
 
-    private Device seedLamp() {
+    private DeviceResponse seedLamp() {
         return deviceService.findAll(null).stream()
-                .filter(device -> "Seed Lamp".equals(device.getName()))
+                .filter(device -> "Seed Lamp".equals(device.name()))
                 .findFirst()
                 .orElseThrow();
     }
