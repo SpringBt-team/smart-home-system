@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="uk"
+      th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head>
+    <title>Аналіз фото пристрою</title>
+</head>
+<body>
+    <main>
+        <a class="back-link" th:href="@{/devices}">← Мої пристрої</a>
+        <h1>Аналіз фото пристрою</h1>
+
+        <div class="card">
+            <form th:action="@{/devices/analyze}" method="post" enctype="multipart/form-data">
+                <div class="field">
+                    <label for="file">Фото (JPEG або PNG)</label>
+                    <input type="file" id="file" name="file" accept="image/jpeg,image/png" required>
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">Проаналізувати</button>
+                </div>
+            </form>
+        </div>
+
+        <div class="alert alert-error" th:if="${error}" th:text="${error}">Помилка</div>
+
+        <div class="card" th:if="${result}">
+            <div class="alert alert-warning" th:if="${result.fallback()}">
+                Автоматичний аналіз недоступний, показано резервний результат.
+            </div>
+            <dl>
+                <dt>Тип пристрою</dt>
+                <dd th:text="${result.deviceType()}">LAMP</dd>
+                <dt>Запропонована назва</dt>
+                <dd th:text="${result.suggestedName()}">Настільна лампа</dd>
+                <dt>Опис</dt>
+                <dd th:text="${result.summary()}">Опис фото</dd>
+            </dl>
+            <a class="btn btn-primary" th:href="@{/devices/new}">Додати пристрій</a>
+        </div>
+    </main>
+</body>
+</html>
