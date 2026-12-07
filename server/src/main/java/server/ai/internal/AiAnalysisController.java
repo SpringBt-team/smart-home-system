@@ -20,7 +20,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
-import server.ai.AiAnalysis;
 import server.ai.AiAnalysisResponse;
 import server.ai.ImageAnalysisService;
 import server.ai.ImageSignature;
@@ -49,8 +48,8 @@ class AiAnalysisController {
     ResponseEntity<AiAnalysisResponse> upload(@RequestParam("file") MultipartFile file) throws IOException {
         byte[] image = file.getBytes();
         validate(file, image);
-        AiAnalysis saved = service.analyze(file.getOriginalFilename(), file.getContentType(), image);
-        return ResponseEntity.status(HttpStatus.CREATED).body(AiAnalysisResponse.from(saved));
+        AiAnalysisResponse saved = service.analyze(file.getOriginalFilename(), file.getContentType(), image);
+        return ResponseEntity.status(HttpStatus.CREATED).body(saved);
     }
 
     @Operation(summary = "Отримати історію аналізів", description = "Повертає аналізи сторінками, нові першими; параметри page і size.")
@@ -59,7 +58,7 @@ class AiAnalysisController {
     @GetMapping
     PagedModel<AiAnalysisResponse> history(
             @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
-        return new PagedModel<>(service.history(pageable).map(AiAnalysisResponse::from));
+        return new PagedModel<>(service.history(pageable));
     }
 
     private void validate(MultipartFile file, byte[] image) {
