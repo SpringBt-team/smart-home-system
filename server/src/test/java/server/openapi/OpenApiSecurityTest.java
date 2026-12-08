@@ -32,4 +32,17 @@ class OpenApiSecurityTest {
                 .andExpect(jsonPath("$.paths['/api/login'].post.security").doesNotExist())
                 .andExpect(jsonPath("$.paths['/api/users'].post.security").doesNotExist());
     }
+
+    @Test
+    void loginShouldBeDocumentedWithRealRequestAndResponseSchemas() throws Exception {
+        mockMvc.perform(get("/v3/api-docs"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.paths['/api/login'].post.requestBody.content['application/json'].schema['$ref']")
+                        .value("#/components/schemas/LoginRequest"))
+                .andExpect(jsonPath("$.paths['/api/login'].post.responses['200'].content['application/json'].schema['$ref']")
+                        .value("#/components/schemas/AuthResponse"))
+                .andExpect(jsonPath("$.paths['/api/login'].post.responses['401']").exists())
+                .andExpect(jsonPath("$.components.schemas.AuthResponse.properties.accessToken").exists())
+                .andExpect(jsonPath("$.components.schemas.LoginRequest.properties.email").exists());
+    }
 }
