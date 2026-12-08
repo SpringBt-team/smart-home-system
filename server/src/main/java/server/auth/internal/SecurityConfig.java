@@ -10,7 +10,6 @@ import org.springframework.security.config.annotation.authentication.configurati
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
-import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.annotation.web.configurers.HeadersConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.userdetails.UserDetailsService;
@@ -37,7 +36,7 @@ public class SecurityConfig {
             AuthenticationManager authenticationManager,
             ObjectMapper objectMapper,
             AuthenticationEntryPoint authenticationEntryPoint,
-            AccessDeniedHandler accessDeniedHandler) throws Exception {
+            AccessDeniedHandler accessDeniedHandler) {
         JwtAuthenticationFilter jwtFilter =
                 new JwtAuthenticationFilter(jwtValidatorService, userDetailsService, authenticationEntryPoint);
         JwtLoginFilter loginFilter =
@@ -45,7 +44,7 @@ public class SecurityConfig {
 
         return http
                 .securityMatcher(ApiPaths.PREFIX + "/**")
-                .csrf(AbstractHttpConfigurer::disable)
+                .csrf(csrf -> csrf.ignoringRequestMatchers(ApiPaths.PREFIX + "/**"))
                 .cors(Customizer.withDefaults())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .exceptionHandling(exceptions -> exceptions
@@ -62,10 +61,10 @@ public class SecurityConfig {
     @Bean
     @Order(2)
     @Profile("!prod")
-    public SecurityFilterChain toolsFilterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain toolsFilterChain(HttpSecurity http) {
         return http
                 .securityMatcher("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**", "/h2-console/**")
-                .csrf(AbstractHttpConfigurer::disable)
+                .csrf(csrf -> csrf.ignoringRequestMatchers("/h2-console/**"))
                 .headers(headers -> headers.frameOptions(HeadersConfigurer.FrameOptionsConfig::sameOrigin))
                 .authorizeHttpRequests(auth -> auth.anyRequest().permitAll())
                 .build();

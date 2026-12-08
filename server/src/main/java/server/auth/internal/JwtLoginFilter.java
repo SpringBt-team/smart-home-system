@@ -36,8 +36,7 @@ public class JwtLoginFilter extends UsernamePasswordAuthenticationFilter {
         setRequiresAuthenticationRequestMatcher(
                 PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, ApiPaths.LOGIN));
 
-        setAuthenticationFailureHandler((request, response, exception) ->
-                authenticationEntryPoint.commence(request, response, exception));
+        setAuthenticationFailureHandler(authenticationEntryPoint::commence);
     }
 
     @Override

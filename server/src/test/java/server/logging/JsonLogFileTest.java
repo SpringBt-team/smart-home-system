@@ -37,10 +37,11 @@ class JsonLogFileTest {
                 .findFirst()
                 .orElseThrow();
 
-        assertThat(entry).startsWith("{").endsWith("}");
-        assertThat(entry).contains("\"@timestamp\":", "\"level\":\"INFO\"", "\"message\":", "\"traceId\":\"abcd1234\"");
-        assertThat(entry).contains("password=***");
-        assertThat(entry).contains("token=\\\"***\\\"");
-        assertThat(entry).doesNotContain("hunter2").doesNotContain("abc.def.ghi");
+        assertThat(entry)
+                .startsWith("{")
+                .endsWith("}")
+                .contains("\"@timestamp\":", "\"level\":\"INFO\"", "\"message\":", "\"traceId\":\"abcd1234\"")
+                .contains("password=***", "token=\\\"***\\\"")
+                .doesNotContain("hunter2", "abc.def.ghi");
     }
 }
