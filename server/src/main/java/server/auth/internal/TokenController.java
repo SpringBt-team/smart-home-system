@@ -4,6 +4,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import server.openapi.BadRequestResponse;
+import server.openapi.PublicEndpoint;
 import server.openapi.UnauthorizedResponse;
 
 import jakarta.validation.Valid;
@@ -30,6 +31,7 @@ class TokenController {
     @ApiResponse(responseCode = "200", description = "Вхід виконано, токен видано")
     @BadRequestResponse
     @UnauthorizedResponse
+    @PublicEndpoint
     @PostMapping
     ResponseEntity<TokenResponse> login(
             @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Email і пароль користувача") @Valid @RequestBody LoginRequest request) {

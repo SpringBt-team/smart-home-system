@@ -7,6 +7,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import server.openapi.BadRequestResponse;
 import server.openapi.ConflictResponse;
 import server.openapi.NotFoundResponse;
+import server.openapi.PublicEndpoint;
 
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
@@ -33,6 +34,7 @@ class UserController {
     @ApiResponse(responseCode = "201", description = "Користувача створено")
     @BadRequestResponse
     @ConflictResponse
+    @PublicEndpoint
     @PostMapping
     ResponseEntity<UserResponse> register(
             @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Дані для реєстрації нового користувача") @Valid @RequestBody CreateUserRequest request) {
