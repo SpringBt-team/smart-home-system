@@ -35,7 +35,6 @@ class ApiE2EIT {
 
         String deviceBody = client.post().uri("/api/devices")
                 .header(HttpHeaders.AUTHORIZATION, ownerToken)
-                .header("X-User-Id", ownerId.toString())
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(Map.of("name", "Kitchen Lamp", "type", "LAMP"))
                 .exchange()
@@ -59,7 +58,7 @@ class ApiE2EIT {
         client.post().uri("/api/devices/{id}/accesses", deviceId)
                 .header(HttpHeaders.AUTHORIZATION, ownerToken)
                 .contentType(MediaType.APPLICATION_JSON)
-                .body(Map.of("email", SeedData.GUEST_EMAIL, "role", "GUEST", "grantedById", ownerId))
+                .body(Map.of("email", SeedData.GUEST_EMAIL, "role", "GUEST"))
                 .exchange()
                 .expectStatus().isCreated();
         assertThat(jdbc.sql("select role from device_accesses where device_id = ? and user_id = ?")
@@ -68,7 +67,6 @@ class ApiE2EIT {
         String guestToken = login(SeedData.GUEST_EMAIL);
         client.post().uri("/api/devices/{id}/commands/{commandId}/executions", deviceId, commandId)
                 .header(HttpHeaders.AUTHORIZATION, guestToken)
-                .header("X-User-Id", guestId.toString())
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(Map.of("args", Map.of()))
                 .exchange()

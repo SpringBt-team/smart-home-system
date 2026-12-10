@@ -31,85 +31,83 @@ class DeviceCrudTest {
     private JdbcClient jdbc;
 
     @Test
-    void crudShouldPersistDevicesWithAndWithoutOwnerAndSupportFiltering() throws Exception {
+    void crudShouldPersistOwnedDevicesAndSupportFiltering() throws Exception {
         String token = bearerToken();
         UUID ownerId = userId(SeedData.OWNER_EMAIL);
 
-        UUID unownedDeviceId = createDevice(token, null, "Unowned CRUD Lamp", "LAMP");
+        UUID lampDeviceId = createDevice(token, "CRUD Lamp", "LAMP");
         assertThat(jdbc.sql("select count(*) from devices where id = ? and name = ? and type = ?")
-                .param(unownedDeviceId).param("Unowned CRUD Lamp").param("LAMP")
+                .param(lampDeviceId).param("CRUD Lamp").param("LAMP")
                 .query(Integer.class).single()).isEqualTo(1);
-        assertThat(accessCount(unownedDeviceId)).isZero();
+        assertThat(accessCount(lampDeviceId)).isEqualTo(1);
 
-        UUID ownedDeviceId = createDevice(token, ownerId, "Owned CRUD Kettle", "KETTLE");
+        UUID kettleDeviceId = createDevice(token, "CRUD Kettle", "KETTLE");
         assertThat(jdbc.sql("select count(*) from devices where id = ? and name = ? and type = ?")
-                .param(ownedDeviceId).param("Owned CRUD Kettle").param("KETTLE")
+                .param(kettleDeviceId).param("CRUD Kettle").param("KETTLE")
                 .query(Integer.class).single()).isEqualTo(1);
         assertThat(jdbc.sql("select count(*) from device_accesses where device_id = ? and user_id = ? and role = ?")
-                .param(ownedDeviceId).param(ownerId).param("OWNER")
+                .param(kettleDeviceId).param(ownerId).param("OWNER")
                 .query(Integer.class).single()).isEqualTo(1);
 
         mockMvc.perform(get("/api/devices")
                         .header(HttpHeaders.AUTHORIZATION, token))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[*].id", org.hamcrest.Matchers.hasItem(unownedDeviceId.toString())))
-                .andExpect(jsonPath("$[*].id", org.hamcrest.Matchers.hasItem(ownedDeviceId.toString())));
+                .andExpect(jsonPath("$[*].id", org.hamcrest.Matchers.hasItem(lampDeviceId.toString())))
+                .andExpect(jsonPath("$[*].id", org.hamcrest.Matchers.hasItem(kettleDeviceId.toString())));
         assertThat(jdbc.sql("select count(*) from devices where id in (?, ?)")
-                .param(unownedDeviceId).param(ownedDeviceId).query(Integer.class).single()).isEqualTo(2);
+                .param(lampDeviceId).param(kettleDeviceId).query(Integer.class).single()).isEqualTo(2);
 
         mockMvc.perform(get("/api/devices").queryParam("type", "LAMP")
                         .header(HttpHeaders.AUTHORIZATION, token))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[*].id", org.hamcrest.Matchers.hasItem(unownedDeviceId.toString())))
+                .andExpect(jsonPath("$[*].id", org.hamcrest.Matchers.hasItem(lampDeviceId.toString())))
                 .andExpect(jsonPath("$[*].id", org.hamcrest.Matchers.not(
-                        org.hamcrest.Matchers.hasItem(ownedDeviceId.toString()))));
+                        org.hamcrest.Matchers.hasItem(kettleDeviceId.toString()))));
         assertThat(jdbc.sql("select count(*) from devices where id = ? and type = 'LAMP'")
-                .param(unownedDeviceId).query(Integer.class).single()).isEqualTo(1);
+                .param(lampDeviceId).query(Integer.class).single()).isEqualTo(1);
 
-        mockMvc.perform(get("/api/devices/{id}", ownedDeviceId)
+        mockMvc.perform(get("/api/devices/{id}", kettleDeviceId)
                         .header(HttpHeaders.AUTHORIZATION, token))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.name").value("Owned CRUD Kettle"))
+                .andExpect(jsonPath("$.name").value("CRUD Kettle"))
                 .andExpect(jsonPath("$.type").value("KETTLE"));
         assertThat(jdbc.sql("select count(*) from devices where id = ? and name = ? and type = ?")
-                .param(ownedDeviceId).param("Owned CRUD Kettle").param("KETTLE")
+                .param(kettleDeviceId).param("CRUD Kettle").param("KETTLE")
                 .query(Integer.class).single()).isEqualTo(1);
 
-        mockMvc.perform(put("/api/devices/{id}", ownedDeviceId)
+        mockMvc.perform(put("/api/devices/{id}", kettleDeviceId)
                         .header(HttpHeaders.AUTHORIZATION, token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"Renamed CRUD Kettle\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("Renamed CRUD Kettle"));
         assertThat(jdbc.sql("select count(*) from devices where id = ? and name = ?")
-                .param(ownedDeviceId).param("Renamed CRUD Kettle")
+                .param(kettleDeviceId).param("Renamed CRUD Kettle")
                 .query(Integer.class).single()).isEqualTo(1);
 
-        mockMvc.perform(delete("/api/devices/{id}", ownedDeviceId)
+        mockMvc.perform(delete("/api/devices/{id}", kettleDeviceId)
                         .header(HttpHeaders.AUTHORIZATION, token))
                 .andExpect(status().isNoContent());
         assertThat(jdbc.sql("select count(*) from devices where id = ?")
-                .param(ownedDeviceId).query(Integer.class).single()).isZero();
-        assertThat(accessCount(ownedDeviceId)).isZero();
+                .param(kettleDeviceId).query(Integer.class).single()).isZero();
+        assertThat(accessCount(kettleDeviceId)).isZero();
 
-        mockMvc.perform(delete("/api/devices/{id}", unownedDeviceId)
+        mockMvc.perform(delete("/api/devices/{id}", lampDeviceId)
                         .header(HttpHeaders.AUTHORIZATION, token))
                 .andExpect(status().isNoContent());
         assertThat(jdbc.sql("select count(*) from devices where id = ?")
-                .param(unownedDeviceId).query(Integer.class).single()).isZero();
-        assertThat(accessCount(unownedDeviceId)).isZero();
+                .param(lampDeviceId).query(Integer.class).single()).isZero();
+        assertThat(accessCount(lampDeviceId)).isZero();
     }
 
     @Test
     void invalidDeviceCreationShouldReturnBadRequestWithoutChangingRowCounts() throws Exception {
         String token = bearerToken();
-        UUID ownerId = userId(SeedData.OWNER_EMAIL);
         int initialDeviceCount = deviceCount();
         int initialAccessCount = accessCount();
 
         mockMvc.perform(post("/api/devices")
                         .header(HttpHeaders.AUTHORIZATION, token)
-                        .header("X-User-Id", ownerId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"\",\"type\":\"LAMP\"}"))
                 .andExpect(status().isBadRequest());
@@ -117,7 +115,6 @@ class DeviceCrudTest {
 
         mockMvc.perform(post("/api/devices")
                         .header(HttpHeaders.AUTHORIZATION, token)
-                        .header("X-User-Id", ownerId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"Missing Type Device\"}"))
                 .andExpect(status().isBadRequest());
@@ -149,15 +146,11 @@ class DeviceCrudTest {
         assertRowCounts(initialDeviceCount, initialAccessCount);
     }
 
-    private UUID createDevice(String token, UUID ownerId, String name, String type) throws Exception {
-        var request = post("/api/devices")
+    private UUID createDevice(String token, String name, String type) throws Exception {
+        MvcResult result = mockMvc.perform(post("/api/devices")
                 .header(HttpHeaders.AUTHORIZATION, token)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"name\":\"" + name + "\",\"type\":\"" + type + "\"}");
-        if (ownerId != null) {
-            request.header("X-User-Id", ownerId);
-        }
-        MvcResult result = mockMvc.perform(request)
+                .content("{\"name\":\"" + name + "\",\"type\":\"" + type + "\"}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.name").value(name))
                 .andReturn();

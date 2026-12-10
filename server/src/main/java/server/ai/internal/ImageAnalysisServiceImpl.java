@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.MimeTypeUtils;
 import server.ai.AiAnalysis;
 import server.ai.AiAnalysisRepository;
+import server.ai.AiAnalysisResponse;
 import server.ai.ImageAnalysisResult;
 import server.ai.ImageAnalysisService;
 import server.devices.DeviceType;
@@ -37,7 +38,7 @@ class ImageAnalysisServiceImpl implements ImageAnalysisService {
     }
 
     @Override
-    public AiAnalysis analyze(String fileName, String contentType, byte[] image) {
+    public AiAnalysisResponse analyze(String fileName, String contentType, byte[] image) {
         long start = System.nanoTime();
         ImageAnalysisResult result;
         boolean fallback = false;
@@ -58,14 +59,14 @@ class ImageAnalysisServiceImpl implements ImageAnalysisService {
             fallback = true;
         }
         long elapsedMs = (System.nanoTime() - start) / 1_000_000;
-        return repository.save(new AiAnalysis(fileName, contentType,
+        return AiAnalysisResponse.from(repository.save(new AiAnalysis(fileName, contentType,
                 new ImageAnalysisResult(knownDeviceType(result.deviceType()), result.suggestedName(), result.summary()),
-                fallback, elapsedMs, Instant.now(clock)));
+                fallback, elapsedMs, Instant.now(clock))));
     }
 
     @Override
-    public Page<AiAnalysis> history(Pageable pageable) {
-        return repository.findAll(pageable);
+    public Page<AiAnalysisResponse> history(Pageable pageable) {
+        return repository.findAll(pageable).map(AiAnalysisResponse::from);
     }
 
     private static String knownDeviceType(String deviceType) {

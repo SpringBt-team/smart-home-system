@@ -16,5 +16,5 @@ public interface CommandRepository extends JpaRepository<Command, UUID> {
 
 	List<Command> findByDeviceIdAndRequiredRoleOrderByNameAsc(UUID deviceId, RequiredRole requiredRole);
 
-	Boolean existsByDeviceIdAndName(UUID deviceId, String deviceName);
+	boolean existsByDeviceIdAndName(UUID deviceId, String deviceName);
 }

@@ -203,7 +203,7 @@ curl.exe -u admin:<ACTUATOR_ADMIN_PASSWORD> http://localhost:8080/actuator/metri
 
 Дивитися метрики: `GET /actuator/metrics` показує імена, `GET /actuator/metrics/{ім'я}` значення (у браузері з'явиться вікно логіну admin); конкретну пару можна відфільтрувати, наприклад `?tag=method:findAll`.
 
-Кожен рядок журналу має ідентифікатор запиту: `[%X{traceId}]` у шаблоні `logback-spring.xml`. Його створює аспект `CorrelationTraceAspect` (MDC, ключ `traceId`, 8 символів) на вході в контролер або сервіс і прибирає на виході; вкладені виклики використовують той самий ідентифікатор. Порядок аспектів: трасування (`@Order(1)`), метрики (`@Order(2)`), аудит (`@Order(3)`).
+Консоль пише текстовий журнал, файл `logs/application.log` — структурований JSON у форматі ECS (`StructuredLogEncoder`); пароль і токен маскує `SensitiveDataMasker` в обох виводах. Кожен рядок журналу має ідентифікатор запиту: `[%X{traceId}]` у текстовому шаблоні `logback-spring.xml` і поле `traceId` у JSON. Його створює аспект `CorrelationTraceAspect` (MDC, ключ `traceId`, 8 символів) на вході в контролер або сервіс і прибирає на виході; вкладені виклики використовують той самий ідентифікатор. Порядок аспектів: трасування (`@Order(1)`), метрики (`@Order(2)`), аудит (`@Order(3)`).
 
 ### Пакетна обробка: експорт журналу виконань (Spring Batch)
 
@@ -302,7 +302,7 @@ curl.exe -u admin:<ACTUATOR_ADMIN_PASSWORD> -X POST -H "Content-Type: applicatio
 Сервер і PostgreSQL запускаються в Docker Compose з профілем `prod`. Докладно: `reports/Report_Lab9.md`.
 
 1. Створити `.env` за зразком `.env.example` і задати власні `POSTGRES_PASSWORD`, `JWT_SECRET` (не коротше 32 символів) та `ACTUATOR_ADMIN_PASSWORD` (пароль адміністратора службових адрес Actuator). Без `.env` `docker compose` не стартує.
-2. Зібрати й запустити: `docker compose up -d --build`. Сервер доступний лише локально на `http://127.0.0.1:8080`.
+2. Зібрати й запустити: `docker compose up -d --build`. Сервер доступний лише локально на `http://127.0.0.1:8080`; якщо порт зайнятий, задайте інший змінною `SERVER_PORT` (наприклад, `SERVER_PORT=8081`).
 3. Відкрити доступ з Інтернету: `ngrok http 8080` (токен додається один раз командою `ngrok config add-authtoken …` і не комітиться). Ngrok видає тимчасову HTTPS-адресу.
 
 У prod вимкнені Swagger UI, OpenAPI та H2-консоль.

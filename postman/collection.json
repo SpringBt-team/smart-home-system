@@ -68,8 +68,7 @@
             "request": {
                 "method": "POST",
                 "header": [
-                    { "key": "Content-Type", "value": "application/json" },
-                    { "key": "X-User-Id", "value": "{{userId}}" }
+                    { "key": "Content-Type", "value": "application/json" }
                 ],
                 "body": {
                     "mode": "raw",
@@ -120,8 +119,7 @@
             "request": {
                 "method": "POST",
                 "header": [
-                    { "key": "Content-Type", "value": "application/json" },
-                    { "key": "X-User-Id", "value": "{{userId}}" }
+                    { "key": "Content-Type", "value": "application/json" }
                 ],
                 "body": {
                     "mode": "raw",

@@ -9,7 +9,6 @@ import org.springframework.security.authentication.ProviderManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
-import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -25,7 +24,7 @@ class ActuatorSecurityConfiguration {
             HttpSecurity http,
             PasswordEncoder passwordEncoder,
             @Value("${actuator.admin.username}") String username,
-            @Value("${actuator.admin.password}") String password) throws Exception {
+            @Value("${actuator.admin.password}") String password) {
         UserDetails admin = org.springframework.security.core.userdetails.User
                 .withUsername(username)
                 .password(passwordEncoder.encode(password))
@@ -43,7 +42,7 @@ class ActuatorSecurityConfiguration {
                         .anyRequest().hasRole("ADMIN"))
                 .httpBasic(Customizer.withDefaults())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .csrf(AbstractHttpConfigurer::disable)
+                .csrf(csrf -> csrf.ignoringRequestMatchers(EndpointRequest.toAnyEndpoint()))
                 .build();
     }
 }

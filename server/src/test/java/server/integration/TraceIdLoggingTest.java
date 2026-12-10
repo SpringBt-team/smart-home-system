@@ -8,7 +8,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.http.MediaType;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.MockMvc;
 import server.logging.CorrelationTraceAspect;
 import server.support.ApiScenario;
@@ -32,9 +31,6 @@ class TraceIdLoggingTest {
     @Autowired
     private MockMvc mockMvc;
 
-    @Autowired
-    private JdbcClient jdbc;
-
     @Value("${actuator.admin.username}")
     private String adminUsername;
 
@@ -43,15 +39,14 @@ class TraceIdLoggingTest {
 
     @Test
     void requestShouldPrintTraceIdInServiceLogLinesAndClearItAfterwards(CapturedOutput output) throws Exception {
-        ApiScenario scenario = new ApiScenario(mockMvc, jdbc);
+        ApiScenario scenario = new ApiScenario(mockMvc);
         String token = scenario.ownerToken();
-        UUID ownerId = scenario.ownerId();
-        UUID deviceId = scenario.createDevice(token, ownerId, "Trace Lamp");
+        UUID deviceId = scenario.createDevice(token, "Trace Lamp");
         UUID commandId = scenario.createCommand(token, deviceId, "turn_on");
 
         try {
             changeLevel("{\"configuredLevel\":\"DEBUG\"}");
-            scenario.executeCommand(token, ownerId, deviceId, commandId);
+            scenario.executeCommand(token, deviceId, commandId);
 
             assertThat(output.getOut().lines().filter(line -> line.contains(DEBUG_MESSAGE)))
                     .isNotEmpty()

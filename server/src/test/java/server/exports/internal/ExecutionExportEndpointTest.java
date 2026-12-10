@@ -5,7 +5,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -35,9 +34,6 @@ class ExecutionExportEndpointTest {
     @Autowired
     private MockMvc mockMvc;
 
-    @Autowired
-    private JdbcClient jdbc;
-
     @Value("${actuator.admin.username}")
     private String adminUsername;
 
@@ -46,12 +42,11 @@ class ExecutionExportEndpointTest {
 
     @Test
     void exportWhenAdminShouldRunJobAndCreateCsvFile() throws Exception {
-        ApiScenario scenario = new ApiScenario(mockMvc, jdbc);
+        ApiScenario scenario = new ApiScenario(mockMvc);
         String token = scenario.ownerToken();
-        UUID ownerId = scenario.ownerId();
-        UUID deviceId = scenario.createDevice(token, ownerId, "Export Lamp");
+        UUID deviceId = scenario.createDevice(token, "Export Lamp");
         UUID commandId = scenario.createCommand(token, deviceId, "turn_on");
-        scenario.executeCommand(token, ownerId, deviceId, commandId);
+        scenario.executeCommand(token, deviceId, commandId);
         LocalDate today = LocalDate.now(ZoneOffset.UTC);
 
         MvcResult result = mockMvc.perform(post(PATH)

@@ -53,12 +53,12 @@ class CommandServiceImplTest {
         UUID deviceId = UUID.randomUUID();
         Device device = mock(Device.class);
         when(deviceRepository.findById(deviceId)).thenReturn(Optional.of(device));
-        when(commandRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(commandRepository.saveAndFlush(any())).thenAnswer(inv -> inv.getArgument(0));
 
         CommandResponse result = commandService.create(deviceId, "turn_on", "{}", RequiredRole.GUEST);
 
         ArgumentCaptor<Command> saved = ArgumentCaptor.forClass(Command.class);
-        verify(commandRepository).save(saved.capture());
+        verify(commandRepository).saveAndFlush(saved.capture());
         assertSame(device, saved.getValue().getDevice());
         assertEquals("turn_on", result.name());
         assertEquals(RequiredRole.GUEST.name(), result.requiredRole());
@@ -82,7 +82,7 @@ class CommandServiceImplTest {
 
         assertThrows(CommandAlreadyExistsException.class, () ->
                 commandService.create(deviceId, "turn_on", "{}", RequiredRole.GUEST));
-        verify(commandRepository, never()).save(any());
+        verify(commandRepository, never()).saveAndFlush(any());
     }
 
     @Test
@@ -90,7 +90,7 @@ class CommandServiceImplTest {
         UUID deviceId = UUID.randomUUID();
         when(deviceRepository.findById(deviceId)).thenReturn(Optional.of(mock(Device.class)));
         when(commandRepository.existsByDeviceIdAndName(deviceId, "turn_on")).thenReturn(false);
-        when(commandRepository.save(any())).thenThrow(new DataIntegrityViolationException("duplicate"));
+        when(commandRepository.saveAndFlush(any())).thenThrow(new DataIntegrityViolationException("duplicate"));
 
         assertThrows(CommandAlreadyExistsException.class, () ->
                 commandService.create(deviceId, "turn_on", "{}", RequiredRole.GUEST));

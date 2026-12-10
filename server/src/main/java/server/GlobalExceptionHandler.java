@@ -2,6 +2,7 @@ package server;
 import server.devices.AccessAlreadyGrantedException;
 import server.devices.CommandExecutionNotFoundException;
 import server.devices.DeviceAccessNotFoundException;
+import server.devices.LastOwnerRevocationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.TypeMismatchException;
@@ -55,6 +56,11 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(AccessAlreadyGrantedException.class)
     ProblemDetail handleAccessAlreadyGranted(AccessAlreadyGrantedException ex) {
         return problemDetail(HttpStatus.CONFLICT, "Доступ уже надано", ex.getMessage(), ex);
+    }
+
+    @ExceptionHandler(LastOwnerRevocationException.class)
+    ProblemDetail handleLastOwnerRevocation(LastOwnerRevocationException ex) {
+        return problemDetail(HttpStatus.CONFLICT, "Пристрій не може лишитися без власника", ex.getMessage(), ex);
     }
 
     @ExceptionHandler(DeviceAccessNotFoundException.class)

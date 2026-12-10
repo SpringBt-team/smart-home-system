@@ -8,7 +8,6 @@ import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.event.ApplicationEvents;
 import org.springframework.test.context.event.RecordApplicationEvents;
 import org.springframework.test.web.servlet.MockMvc;
@@ -35,21 +34,17 @@ class AccessNotificationFlowTest {
     private MockMvc mockMvc;
 
     @Autowired
-    private JdbcClient jdbc;
-
-    @Autowired
     private ApplicationEvents events;
 
     @Test
     void grantAccessShouldPublishEventAndNotifyGrantee(CapturedOutput output) throws Exception {
         String ownerToken = bearerToken(SeedData.OWNER_EMAIL);
-        UUID ownerId = userId(SeedData.OWNER_EMAIL);
-        UUID deviceId = createOwnedDevice(ownerToken, ownerId);
+        UUID deviceId = createOwnedDevice(ownerToken);
 
         mockMvc.perform(post("/api/devices/{id}/accesses", deviceId)
                         .header(HttpHeaders.AUTHORIZATION, ownerToken)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"email\":\"" + SeedData.GUEST_EMAIL + "\",\"role\":\"GUEST\",\"grantedById\":\"" + ownerId + "\"}"))
+                        .content("{\"email\":\"" + SeedData.GUEST_EMAIL + "\",\"role\":\"GUEST\"}"))
                 .andExpect(status().isCreated());
 
         assertThat(events.stream(AccessGrantedEvent.class)).containsExactly(new AccessGrantedEvent(
@@ -58,10 +53,9 @@ class AccessNotificationFlowTest {
                 .contains("-> " + SeedData.GUEST_EMAIL + ": Вам надано доступ GUEST до пристрою «Notification Lamp»"));
     }
 
-    private UUID createOwnedDevice(String token, UUID ownerId) throws Exception {
+    private UUID createOwnedDevice(String token) throws Exception {
         MvcResult result = mockMvc.perform(post("/api/devices")
                         .header(HttpHeaders.AUTHORIZATION, token)
-                        .header("X-User-Id", ownerId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"Notification Lamp\",\"type\":\"LAMP\"}"))
                 .andExpect(status().isCreated())
@@ -76,10 +70,5 @@ class AccessNotificationFlowTest {
                 .andExpect(status().isOk())
                 .andReturn();
         return "Bearer " + JsonPath.read(result.getResponse().getContentAsString(), "$.accessToken");
-    }
-
-    private UUID userId(String email) {
-        return jdbc.sql("select id from users where email = ?")
-                .param(email).query(UUID.class).single();
     }
 }

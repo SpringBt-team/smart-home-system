@@ -39,6 +39,7 @@ class CommandServiceImpl implements CommandService {
     }
 
     @Override
+    @Transactional
     @PreAuthorize("@deviceAccessChecker.isOwner(#deviceId, authentication)")
     @AuditAction(action = "CREATE_COMMAND")
     @CacheEvict(value = {DEVICE_COMMANDS, DEVICE_JOURNALS}, allEntries = true)
@@ -57,9 +58,8 @@ class CommandServiceImpl implements CommandService {
                 Instant.now(clock)
         );
         try {
-            return CommandResponse.from(commandRepository.save(command));
+            return CommandResponse.from(commandRepository.saveAndFlush(command));
         } catch (DataIntegrityViolationException e) {
-            // another request created the same name between the check and the save
             CommandAlreadyExistsException exception = new CommandAlreadyExistsException(deviceId, name);
             exception.initCause(e);
             throw exception;
@@ -81,6 +81,7 @@ class CommandServiceImpl implements CommandService {
     }
 
     @Override
+    @Transactional
     @PreAuthorize("@deviceAccessChecker.isOwner(#deviceId, authentication)")
     @AuditAction(action = "UPDATE_COMMAND")
     @CacheEvict(value = {DEVICE_COMMANDS, DEVICE_JOURNALS}, allEntries = true)
@@ -93,6 +94,7 @@ class CommandServiceImpl implements CommandService {
     }
 
     @Override
+    @Transactional
     @PreAuthorize("@deviceAccessChecker.isOwner(#deviceId, authentication)")
     @AuditAction(action = "DELETE_COMMAND")
     @CacheEvict(value = {DEVICE_COMMANDS, DEVICE_JOURNALS}, allEntries = true)

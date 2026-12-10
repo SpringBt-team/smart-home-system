@@ -4,9 +4,11 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import server.openapi.AuditedEndpoint;
 import server.openapi.BadRequestResponse;
 import server.openapi.ConflictResponse;
 import server.openapi.NotFoundResponse;
+import server.openapi.PublicEndpoint;
 
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
@@ -29,10 +31,12 @@ class UserController {
         this.userService = userService;
     }
 
+    @AuditedEndpoint
     @Operation(summary = "Зареєструвати користувача", description = "Створює нового користувача. Email має бути унікальним.")
     @ApiResponse(responseCode = "201", description = "Користувача створено")
     @BadRequestResponse
     @ConflictResponse
+    @PublicEndpoint
     @PostMapping
     ResponseEntity<UserResponse> register(
             @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Дані для реєстрації нового користувача") @Valid @RequestBody CreateUserRequest request) {
@@ -62,6 +66,7 @@ class UserController {
         return ResponseEntity.ok(UserResponse.from(account));
     }
 
+    @AuditedEndpoint
     @Operation(summary = "Перейменувати користувача", description = "Змінює ім'я користувача.")
     @ApiResponse(responseCode = "200", description = "Користувача оновлено")
     @BadRequestResponse
@@ -74,6 +79,7 @@ class UserController {
         return ResponseEntity.ok(UserResponse.from(account));
     }
 
+    @AuditedEndpoint
     @Operation(summary = "Видалити користувача", description = "Видаляє користувача.")
     @ApiResponse(responseCode = "204", description = "Користувача видалено")
     @NotFoundResponse

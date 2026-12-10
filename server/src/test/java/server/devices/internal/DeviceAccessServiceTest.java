@@ -9,6 +9,8 @@ import org.springframework.test.util.ReflectionTestUtils;
 import server.devices.AccessAlreadyGrantedException;
 import server.devices.AccessGrantedEvent;
 import server.devices.AccessRole;
+import server.devices.DeviceAccessNotFoundException;
+import server.devices.LastOwnerRevocationException;
 import server.devices.Device;
 import server.devices.DeviceAccessRepository;
 import server.devices.DeviceAccessResponse;
@@ -82,6 +84,66 @@ class DeviceAccessServiceTest {
                 () -> subject.grant(deviceId, "guest@example.com", AccessRole.GUEST, grantedById));
 
         verify(eventPublisher, never()).publishEvent(any(Object.class));
+        verify(deviceRepository, never()).save(any());
+    }
+
+    @Test
+    void revokeRejectsTheLastOwner() {
+        UUID deviceId = UUID.randomUUID();
+        Device device = device(deviceId, "Лампа");
+        User owner = user("owner@example.com");
+        device.grantAccess(owner, AccessRole.OWNER, owner, NOW);
+        when(deviceRepository.findByIdWithAccesses(deviceId)).thenReturn(Optional.of(device));
+
+        DeviceAccessService subject = service();
+        UUID ownerId = owner.getId();
+        assertThrows(LastOwnerRevocationException.class, () -> subject.revoke(deviceId, ownerId));
+
+        assertEquals(1, device.getAccesses().size());
+        verify(deviceRepository, never()).save(any());
+    }
+
+    @Test
+    void revokeAllowsOwnerWhenAnotherOwnerRemains() {
+        UUID deviceId = UUID.randomUUID();
+        Device device = device(deviceId, "Лампа");
+        User first = user("first@example.com");
+        User second = user("second@example.com");
+        device.grantAccess(first, AccessRole.OWNER, first, NOW);
+        device.grantAccess(second, AccessRole.OWNER, first, NOW);
+        when(deviceRepository.findByIdWithAccesses(deviceId)).thenReturn(Optional.of(device));
+
+        service().revoke(deviceId, first.getId());
+
+        assertEquals(1, device.getAccesses().size());
+        verify(deviceRepository).save(device);
+    }
+
+    @Test
+    void revokeAllowsGuestEvenWhenSingleOwner() {
+        UUID deviceId = UUID.randomUUID();
+        Device device = device(deviceId, "Лампа");
+        User owner = user("owner@example.com");
+        User guest = user("guest@example.com");
+        device.grantAccess(owner, AccessRole.OWNER, owner, NOW);
+        device.grantAccess(guest, AccessRole.GUEST, owner, NOW);
+        when(deviceRepository.findByIdWithAccesses(deviceId)).thenReturn(Optional.of(device));
+
+        service().revoke(deviceId, guest.getId());
+
+        assertEquals(1, device.getAccesses().size());
+        verify(deviceRepository).save(device);
+    }
+
+    @Test
+    void revokeThrowsWhenUserHasNoAccess() {
+        UUID deviceId = UUID.randomUUID();
+        when(deviceRepository.findByIdWithAccesses(deviceId)).thenReturn(Optional.of(device(deviceId, "Лампа")));
+
+        DeviceAccessService subject = service();
+        UUID userId = UUID.randomUUID();
+        assertThrows(DeviceAccessNotFoundException.class, () -> subject.revoke(deviceId, userId));
+
         verify(deviceRepository, never()).save(any());
     }
 

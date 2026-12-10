@@ -52,10 +52,8 @@ class DeviceServiceImpl implements DeviceService {
     public DeviceResponse create(String name, DeviceType type, UUID ownerId) {
         Instant now = Instant.now(clock);
         Device device = new Device(name, type, now);
-        if (ownerId != null) {
-            User owner = userService.getUser(ownerId);
-            device.grantAccess(owner, AccessRole.OWNER, owner, now);
-        }
+        User owner = userService.getUser(ownerId);
+        device.grantAccess(owner, AccessRole.OWNER, owner, now);
         return DeviceResponse.from(deviceRepository.save(device));
     }
 

@@ -9,7 +9,6 @@ import org.springframework.batch.core.step.StepExecution;
 import org.springframework.batch.test.JobOperatorTestUtils;
 import org.springframework.batch.test.context.SpringBatchTest;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.MockMvc;
 import server.commands.Command;
 import server.commands.CommandRepository;
@@ -48,9 +47,6 @@ class ExportExecutionsJobTest {
 
     @Autowired
     private MockMvc mockMvc;
-
-    @Autowired
-    private JdbcClient jdbc;
 
     @Autowired
     private DeviceRepository deviceRepository;
@@ -159,9 +155,9 @@ class ExportExecutionsJobTest {
     }
 
     private Fixture createFixture(String deviceName) throws Exception {
-        ApiScenario scenario = new ApiScenario(mockMvc, jdbc);
+        ApiScenario scenario = new ApiScenario(mockMvc);
         String token = scenario.ownerToken();
-        UUID deviceId = scenario.createDevice(token, scenario.ownerId(), deviceName);
+        UUID deviceId = scenario.createDevice(token, deviceName);
         UUID commandId = scenario.createCommand(token, deviceId, "turn_on");
         return new Fixture(deviceRepository.findById(deviceId).orElseThrow(),
                 commandRepository.findById(commandId).orElseThrow());

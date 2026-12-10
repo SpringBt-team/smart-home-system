@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
 
 abstract class AbstractDeviceCommandStrategy implements CommandExecutionStrategy {
 
@@ -16,10 +17,17 @@ abstract class AbstractDeviceCommandStrategy implements CommandExecutionStrategy
 
     private final String commandName;
     private final DeviceClient deviceClient;
+    private final Function<Map<String, Object>, Optional<ExecutionOutcome>> validator;
 
     AbstractDeviceCommandStrategy(String commandName, DeviceClient deviceClient) {
+        this(commandName, deviceClient, args -> Optional.empty());
+    }
+
+    AbstractDeviceCommandStrategy(String commandName, DeviceClient deviceClient,
+                                  Function<Map<String, Object>, Optional<ExecutionOutcome>> validator) {
         this.commandName = commandName;
         this.deviceClient = deviceClient;
+        this.validator = validator;
     }
 
     @Override
@@ -30,11 +38,7 @@ abstract class AbstractDeviceCommandStrategy implements CommandExecutionStrategy
     @Override
     public ExecutionOutcome execute(UUID deviceId, Command command, Map<String, Object> args) {
         Map<String, Object> safeArgs = args == null ? Map.of() : args;
-        return validate(safeArgs).orElseGet(() -> deviceClient.send(deviceId, commandName, safeArgs));
-    }
-
-    Optional<ExecutionOutcome> validate(Map<String, Object> args) {
-        return Optional.empty();
+        return validator.apply(safeArgs).orElseGet(() -> deviceClient.send(deviceId, commandName, safeArgs));
     }
 
     private static Optional<ExecutionOutcome> rejected(String message) {

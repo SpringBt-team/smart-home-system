@@ -8,7 +8,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import server.support.IntegrationTest;
@@ -33,9 +32,6 @@ class CacheQueryCountTest {
     private MockMvc mockMvc;
 
     @Autowired
-    private JdbcClient jdbc;
-
-    @Autowired
     private EntityManagerFactory entityManagerFactory;
 
     @Test
@@ -44,8 +40,7 @@ class CacheQueryCountTest {
         statistics.setStatisticsEnabled(true);
         statistics.clear();
         String ownerToken = bearerToken(SeedData.OWNER_EMAIL);
-        UUID ownerId = userId(SeedData.OWNER_EMAIL);
-        UUID deviceId = createDevice(ownerToken, ownerId);
+        UUID deviceId = createDevice(ownerToken);
 
         getDevices(ownerToken);
         getDevices(ownerToken);
@@ -68,8 +63,7 @@ class CacheQueryCountTest {
         statistics.setStatisticsEnabled(true);
         statistics.clear();
         String ownerToken = bearerToken(SeedData.OWNER_EMAIL);
-        UUID ownerId = userId(SeedData.OWNER_EMAIL);
-        UUID deviceId = createDevice(ownerToken, ownerId);
+        UUID deviceId = createDevice(ownerToken);
         UUID commandId = createCommand(ownerToken, deviceId);
 
         getJournal(ownerToken, deviceId);
@@ -78,7 +72,6 @@ class CacheQueryCountTest {
 
         mockMvc.perform(post("/api/devices/{id}/commands/{commandId}/executions", deviceId, commandId)
                         .header(HttpHeaders.AUTHORIZATION, ownerToken)
-                        .header("X-User-Id", ownerId.toString())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"args\":{}}"))
                 .andExpect(status().isAccepted());
@@ -112,10 +105,9 @@ class CacheQueryCountTest {
                 .andExpect(status().isOk());
     }
 
-    private UUID createDevice(String token, UUID ownerId) throws Exception {
+    private UUID createDevice(String token) throws Exception {
         MvcResult result = mockMvc.perform(post("/api/devices")
                         .header(HttpHeaders.AUTHORIZATION, token)
-                        .header("X-User-Id", ownerId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"Кеш-лампа\",\"type\":\"LAMP\"}"))
                 .andExpect(status().isCreated())
@@ -140,10 +132,5 @@ class CacheQueryCountTest {
                 .andExpect(status().isOk())
                 .andReturn();
         return "Bearer " + JsonPath.read(result.getResponse().getContentAsString(), "$.accessToken");
-    }
-
-    private UUID userId(String email) {
-        return jdbc.sql("select id from users where email = ?")
-                .param(email).query(UUID.class).single();
     }
 }

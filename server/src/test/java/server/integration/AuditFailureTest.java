@@ -38,8 +38,7 @@ class AuditFailureTest {
     @Test
     void duplicateCommandShouldReturn409AndAuditFailure() throws Exception {
         String ownerToken = bearerToken(SeedData.OWNER_EMAIL);
-        UUID ownerId = userId(SeedData.OWNER_EMAIL);
-        UUID deviceId = createDevice(ownerToken, ownerId, "Audit Duplicate Lamp");
+        UUID deviceId = createDevice(ownerToken, "Audit Duplicate Lamp");
         createCommand(ownerToken, deviceId, "turn_on", EMPTY_SCHEMA, "OWNER");
 
         mockMvc.perform(post("/api/devices/{deviceId}/commands", deviceId)
@@ -58,15 +57,13 @@ class AuditFailureTest {
     @Test
     void invalidArgsShouldRollBackBusinessDataButKeepAuditRow() throws Exception {
         String ownerToken = bearerToken(SeedData.OWNER_EMAIL);
-        UUID ownerId = userId(SeedData.OWNER_EMAIL);
-        UUID deviceId = createDevice(ownerToken, ownerId, "Audit Brightness Lamp");
+        UUID deviceId = createDevice(ownerToken, "Audit Brightness Lamp");
         UUID commandId = createCommand(ownerToken, deviceId, "set_brightness",
                 "{\"type\":\"object\",\"properties\":{\"brightness\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":100}},\"required\":[\"brightness\"],\"additionalProperties\":false}",
                 "OWNER");
 
         mockMvc.perform(post("/api/devices/{deviceId}/commands/{commandId}/executions", deviceId, commandId)
                         .header(HttpHeaders.AUTHORIZATION, ownerToken)
-                        .header("X-User-Id", ownerId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"args\":{\"brightness\":101}}"))
                 .andExpect(status().isBadRequest());
@@ -80,8 +77,7 @@ class AuditFailureTest {
     void guestCreatesCommandShouldReturn403AndAuditDenied() throws Exception {
         String ownerToken = bearerToken(SeedData.OWNER_EMAIL);
         String guestToken = bearerToken(SeedData.GUEST_EMAIL);
-        UUID ownerId = userId(SeedData.OWNER_EMAIL);
-        UUID deviceId = createDevice(ownerToken, ownerId, "Audit Guest Lamp");
+        UUID deviceId = createDevice(ownerToken, "Audit Guest Lamp");
 
         mockMvc.perform(post("/api/devices/{deviceId}/commands", deviceId)
                         .header(HttpHeaders.AUTHORIZATION, guestToken)
@@ -111,9 +107,8 @@ class AuditFailureTest {
     @Test
     void grantAccessTwiceShouldReturn409AndAuditFailure() throws Exception {
         String ownerToken = bearerToken(SeedData.OWNER_EMAIL);
-        UUID ownerId = userId(SeedData.OWNER_EMAIL);
-        UUID deviceId = createDevice(ownerToken, ownerId, "Audit Access Lamp");
-        String grantJson = "{\"email\":\"" + SeedData.GUEST_EMAIL + "\",\"role\":\"GUEST\",\"grantedById\":\"" + ownerId + "\"}";
+        UUID deviceId = createDevice(ownerToken, "Audit Access Lamp");
+        String grantJson = "{\"email\":\"" + SeedData.GUEST_EMAIL + "\",\"role\":\"GUEST\"}";
 
         mockMvc.perform(post("/api/devices/{id}/accesses", deviceId)
                         .header(HttpHeaders.AUTHORIZATION, ownerToken)
@@ -130,10 +125,9 @@ class AuditFailureTest {
                 .query(Integer.class).single()).isEqualTo(1);
     }
 
-    private UUID createDevice(String token, UUID ownerId, String name) throws Exception {
+    private UUID createDevice(String token, String name) throws Exception {
         MvcResult result = mockMvc.perform(post("/api/devices")
                         .header(HttpHeaders.AUTHORIZATION, token)
-                        .header("X-User-Id", ownerId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"" + name + "\",\"type\":\"LAMP\"}"))
                 .andExpect(status().isCreated())
@@ -164,10 +158,5 @@ class AuditFailureTest {
                 .andExpect(status().isOk())
                 .andReturn();
         return "Bearer " + JsonPath.read(result.getResponse().getContentAsString(), "$.accessToken");
-    }
-
-    private UUID userId(String email) {
-        return jdbc.sql("select id from users where email = ?")
-                .param(email).query(UUID.class).single();
     }
 }

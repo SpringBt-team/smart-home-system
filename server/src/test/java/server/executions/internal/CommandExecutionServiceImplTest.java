@@ -6,11 +6,13 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.test.util.ReflectionTestUtils;
 import server.commands.Command;
 import server.commands.CommandNotFoundException;
 import server.commands.CommandRepository;
 import server.commands.RequiredRole;
+import server.devices.AccessRole;
 import server.devices.Device;
 import server.devices.DeviceNotFoundException;
 import server.devices.DeviceService;
@@ -37,7 +39,6 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.lenient;
@@ -81,6 +82,7 @@ class CommandExecutionServiceImplTest {
 
     @BeforeEach
     void setUp() {
+        lenient().when(deviceService.findRole(deviceId, userId)).thenReturn(Optional.of(AccessRole.OWNER));
         lenient().when(commandExecutionRepository.save(any()))
                 .thenAnswer(invocation -> {
                     CommandExecution execution = invocation.getArgument(0);
@@ -136,14 +138,41 @@ class CommandExecutionServiceImplTest {
     }
 
     @Test
-    void executeWithoutUserLeavesExecutorEmpty() {
+    void executeDeniesUserWithoutAccessToDevice() {
         when(commandRepository.findByDeviceIdAndCommandId(deviceId, commandId)).thenReturn(Optional.of(command));
+        when(deviceService.findRole(deviceId, userId)).thenReturn(Optional.empty());
 
-        CommandExecutionResponse execution = service(strategyReturning(ExecutionOutcome.success("OK")))
-                .execute(deviceId, commandId, null, args);
+        CommandExecutionServiceImpl subject = service();
+        assertThrows(AccessDeniedException.class, () -> subject.execute(deviceId, commandId, userId, args));
 
-        assertNull(execution.executedById());
-        verifyNoInteractions(userService);
+        verify(commandExecutionRepository, never()).save(any());
+    }
+
+    @Test
+    void executeDeniesGuestOnOwnerOnlyCommand() {
+        when(commandRepository.findByDeviceIdAndCommandId(deviceId, commandId)).thenReturn(Optional.of(command));
+        when(deviceService.findRole(deviceId, userId)).thenReturn(Optional.of(AccessRole.GUEST));
+
+        CommandExecutionServiceImpl subject = service();
+        assertThrows(AccessDeniedException.class, () -> subject.execute(deviceId, commandId, userId, args));
+
+        verify(commandExecutionRepository, never()).save(any());
+    }
+
+    @Test
+    void executeAllowsGuestOnGuestCommand() {
+        Command guestCommand = withId(
+                new Command(device, "set_brightness", "{}", RequiredRole.GUEST, Instant.now()), commandId);
+        when(commandRepository.findByDeviceIdAndCommandId(deviceId, commandId)).thenReturn(Optional.of(guestCommand));
+        when(deviceService.findRole(deviceId, userId)).thenReturn(Optional.of(AccessRole.GUEST));
+        when(userService.getUser(userId)).thenReturn(user);
+        CommandExecutionStrategy strategy = mock(CommandExecutionStrategy.class);
+        when(strategy.supports("set_brightness")).thenReturn(true);
+        when(strategy.execute(deviceId, guestCommand, args)).thenReturn(ExecutionOutcome.success("OK"));
+
+        CommandExecutionResponse execution = service(strategy).execute(deviceId, commandId, userId, args);
+
+        assertEquals(ExecutionStatus.SUCCESS.name(), execution.status());
     }
 
     @Test

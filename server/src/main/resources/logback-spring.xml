@@ -17,8 +17,8 @@
                      <maxHistory>30</maxHistory>
                      <totalSizeCap>5GB</totalSizeCap>
               </rollingPolicy>
-              <encoder>
-                     <pattern>%d{ISO8601} [%thread] [%X{traceId:-}] %-5level %logger{36} - %maskedMsg%n%wEx</pattern>
+              <encoder class="org.springframework.boot.logging.logback.StructuredLogEncoder">
+                     <format>ecs</format>
               </encoder>
        </appender>
 

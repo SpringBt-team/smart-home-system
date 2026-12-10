@@ -20,6 +20,11 @@ class DeviceListController {
         this.userService = userService;
     }
 
+    @GetMapping("/")
+    String root() {
+        return "redirect:/devices";
+    }
+
     @GetMapping("/devices")
     String list(Principal principal, Model model) {
         UUID userId = userService.findByEmail(principal.getName()).id();

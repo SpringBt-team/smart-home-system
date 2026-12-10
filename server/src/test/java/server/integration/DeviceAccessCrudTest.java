@@ -35,13 +35,13 @@ class DeviceAccessCrudTest {
         String ownerToken = bearerToken(SeedData.OWNER_EMAIL);
         UUID ownerId = userId(SeedData.OWNER_EMAIL);
         UUID guestId = userId(SeedData.GUEST_EMAIL);
-        UUID deviceId = createOwnedDevice(ownerToken, ownerId);
+        UUID deviceId = createOwnedDevice(ownerToken);
         assertThat(jdbc.sql("select count(*) from devices where id = ?")
                 .param(deviceId).query(Integer.class).single()).isEqualTo(1);
         assertThat(jdbc.sql("select count(*) from device_accesses where device_id = ? and user_id = ? and role = 'OWNER'")
                 .param(deviceId).param(ownerId).query(Integer.class).single()).isEqualTo(1);
 
-        String grantBody = grant(ownerToken, deviceId, SeedData.GUEST_EMAIL, ownerId)
+        String grantBody = grant(ownerToken, deviceId, SeedData.GUEST_EMAIL)
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.deviceId").value(deviceId.toString()))
                 .andExpect(jsonPath("$.userId").value(guestId.toString()))
@@ -74,49 +74,60 @@ class DeviceAccessCrudTest {
     void accessGrantFailuresShouldNotChangeAccessCount() throws Exception {
         String ownerToken = bearerToken(SeedData.OWNER_EMAIL);
         String guestToken = bearerToken(SeedData.GUEST_EMAIL);
-        UUID ownerId = userId(SeedData.OWNER_EMAIL);
-        UUID deviceId = createOwnedDevice(ownerToken, ownerId);
+        UUID deviceId = createOwnedDevice(ownerToken);
 
         int initialCount = accessCount();
-        grant(ownerToken, deviceId, SeedData.GUEST_EMAIL, ownerId)
+        grant(ownerToken, deviceId, SeedData.GUEST_EMAIL)
                 .andExpect(status().isCreated());
         assertThat(accessCount()).isEqualTo(initialCount + 1);
 
         int countAfterGrant = accessCount();
-        grant(ownerToken, deviceId, SeedData.GUEST_EMAIL, ownerId)
+        grant(ownerToken, deviceId, SeedData.GUEST_EMAIL)
                 .andExpect(status().isConflict());
         assertThat(accessCount()).isEqualTo(countAfterGrant);
 
         mockMvc.perform(post("/api/devices/{id}/accesses", deviceId)
                         .header(HttpHeaders.AUTHORIZATION, ownerToken)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(grantJson("missing-access-user@example.com", ownerId)))
+                        .content(grantJson("missing-access-user@example.com")))
                 .andExpect(status().isNotFound());
         assertThat(accessCount()).isEqualTo(countAfterGrant);
 
         mockMvc.perform(post("/api/devices/{id}/accesses", deviceId)
                         .header(HttpHeaders.AUTHORIZATION, guestToken)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(grantJson(SeedData.STRANGER_EMAIL, ownerId)))
+                        .content(grantJson(SeedData.STRANGER_EMAIL)))
                 .andExpect(status().isForbidden());
         assertThat(accessCount()).isEqualTo(countAfterGrant);
     }
 
-    private ResultActions grant(String token, UUID deviceId, String email, UUID grantedById) throws Exception {
+    @Test
+    void grantRejectsClientSuppliedGrantor() throws Exception {
+        String ownerToken = bearerToken(SeedData.OWNER_EMAIL);
+        UUID deviceId = createOwnedDevice(ownerToken);
+
+        mockMvc.perform(post("/api/devices/{id}/accesses", deviceId)
+                        .header(HttpHeaders.AUTHORIZATION, ownerToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"" + SeedData.GUEST_EMAIL + "\",\"role\":\"GUEST\",\"grantedById\":\""
+                                + UUID.randomUUID() + "\"}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    private ResultActions grant(String token, UUID deviceId, String email) throws Exception {
         return mockMvc.perform(post("/api/devices/{id}/accesses", deviceId)
                         .header(HttpHeaders.AUTHORIZATION, token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(grantJson(email, grantedById)));
+                        .content(grantJson(email)));
     }
 
-    private String grantJson(String email, UUID grantedById) {
-        return "{\"email\":\"" + email + "\",\"role\":\"GUEST\",\"grantedById\":\"" + grantedById + "\"}";
+    private String grantJson(String email) {
+        return "{\"email\":\"" + email + "\",\"role\":\"GUEST\"}";
     }
 
-    private UUID createOwnedDevice(String token, UUID ownerId) throws Exception {
+    private UUID createOwnedDevice(String token) throws Exception {
         MvcResult result = mockMvc.perform(post("/api/devices")
                         .header(HttpHeaders.AUTHORIZATION, token)
-                        .header("X-User-Id", ownerId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"Access CRUD Lamp\",\"type\":\"LAMP\"}"))
                 .andExpect(status().isCreated())

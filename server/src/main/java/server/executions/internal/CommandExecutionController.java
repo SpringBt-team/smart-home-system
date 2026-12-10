@@ -4,6 +4,10 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import server.openapi.MonitoredEndpoint;
+import server.openapi.EventPublishingEndpoint;
+import server.openapi.CachedEndpoint;
+import server.openapi.AuditedEndpoint;
 import server.openapi.BadRequestResponse;
 import server.openapi.NotFoundResponse;
 import server.openapi.UnprocessableResponse;
@@ -17,7 +21,6 @@ import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -25,7 +28,9 @@ import server.executions.CommandExecutionResponse;
 import server.executions.CommandExecutionService;
 
 import server.ApiPaths;
+import server.users.UserService;
 import java.net.URI;
+import java.security.Principal;
 import java.util.List;
 import java.util.UUID;
 
@@ -35,11 +40,17 @@ import java.util.UUID;
 class CommandExecutionController {
 
     private final CommandExecutionService commandExecutionService;
+    private final UserService userService;
 
-    CommandExecutionController(CommandExecutionService commandExecutionService) {
+    CommandExecutionController(CommandExecutionService commandExecutionService, UserService userService) {
         this.commandExecutionService = commandExecutionService;
+        this.userService = userService;
     }
 
+    @AuditedEndpoint
+    @MonitoredEndpoint
+    @CachedEndpoint
+    @EventPublishingEndpoint
     @Operation(summary = "Виконати команду", description = "Перевіряє аргументи за схемою команди, виконує її на пристрої та записує результат у журнал.")
     @ApiResponse(responseCode = "202", description = "Команду прийнято до виконання; заголовок Location містить адресу виконання")
     @BadRequestResponse
@@ -48,15 +59,18 @@ class CommandExecutionController {
     ResponseEntity<CommandExecutionResponse> run(
             @Parameter(description = "Ідентифікатор пристрою", example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable UUID deviceId,
             @Parameter(description = "Ідентифікатор команди", example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable UUID commandId,
-            @Parameter(description = "Тимчасова ідентифікація користувача (UUID) до впровадження Security; необов'язковий", example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @RequestHeader(name = "X-User-Id", required = false) UUID userId,
+            Principal principal,
             @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Аргументи виконання команди згідно з її схемою") @Valid @RequestBody ExecuteCommandRequest request) {
-        CommandExecutionResponse execution = commandExecutionService.execute(deviceId, commandId, userId, request.args());
+        CommandExecutionResponse execution = commandExecutionService.execute(deviceId, commandId,
+                userService.findByEmail(principal.getName()).id(), request.args());
         URI location = URI.create(ApiPaths.PREFIX + "/devices/" + deviceId + "/executions/" + execution.id());
         return ResponseEntity.status(HttpStatus.ACCEPTED)
                 .location(location)
                 .body(execution);
     }
 
+    @MonitoredEndpoint
+    @CachedEndpoint
     @Operation(summary = "Переглянути журнал пристрою", description = "Повертає журнал виконань команд пристрою; параметр userId залишає лише записи цього користувача (журнал гостя).")
     @ApiResponse(responseCode = "200", description = "Журнал виконань")
     @BadRequestResponse
@@ -79,6 +93,8 @@ class CommandExecutionController {
         return commandExecutionService.findById(deviceId, executionId);
     }
 
+    @AuditedEndpoint
+    @CachedEndpoint
     @Operation(summary = "Змінити статус виконання", description = "Переводить виконання в новий статус за допустимими переходами (PENDING, RUNNING, SUCCESS, FAILED, TIMEOUT).")
     @ApiResponse(responseCode = "200", description = "Статус змінено")
     @BadRequestResponse
@@ -92,6 +108,8 @@ class CommandExecutionController {
         return commandExecutionService.changeStatus(deviceId, executionId, request.status());
     }
 
+    @AuditedEndpoint
+    @CachedEndpoint
     @Operation(summary = "Видалити виконання", description = "Видаляє запис із журналу виконань.")
     @ApiResponse(responseCode = "204", description = "Запис видалено")
     @NotFoundResponse

@@ -160,9 +160,11 @@ class DeviceCachingTest {
         when(deviceRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
         deviceService.findAll(null);
         deviceService.findAllForUser(userId);
+        User creator = user("creator@example.com");
+        when(userService.getUser(creator.getId())).thenReturn(creator);
         clearInvocations(deviceRepository, deviceAccessRepository);
 
-        deviceService.create("Нова лампа", DeviceType.LAMP, null);
+        deviceService.create("Нова лампа", DeviceType.LAMP, creator.getId());
         deviceService.findAll(null);
         deviceService.findAllForUser(userId);
 

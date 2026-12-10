@@ -16,16 +16,22 @@
                 <dt>Тип</dt>
                 <dd th:text="${device.type()}">Тип пристрою</dd>
                 <dt>Створено</dt>
-                <dd th:text="${device.createdAt()}">Дата створення</dd>
+                <dd th:text="${#temporals.format(device.createdAt(), 'dd.MM.yyyy HH:mm')}">Дата створення</dd>
             </dl>
         </section>
 
         <div class="alert alert-success" th:if="${successMessage}" th:text="${successMessage}">
             Команду додано.
         </div>
+        <div class="alert alert-error" th:if="${errorMessage}" th:text="${errorMessage}">
+            Не вдалося виконати дію.
+        </div>
 
         <section class="card">
             <h2>Команди</h2>
+            <p class="small muted" th:if="${!commands.isEmpty()}">
+                Аргументи вводяться як JSON-об'єкт відповідно до схеми, наприклад {"brightness": 50}; для команд без аргументів залиште {}.
+            </p>
             <ul class="list" th:if="${!commands.isEmpty()}">
                 <li class="list-item" th:each="command : ${commands}">
                     <div>
@@ -37,9 +43,80 @@
                             Схема аргументів: <code th:text="${command.argsSchema()}">{}</code>
                         </div>
                     </div>
+                    <form class="inline-form" method="post"
+                          th:action="@{/devices/{id}/commands/{commandId}/execute(id=${device.id()},commandId=${command.id()})}">
+                        <label class="visually-hidden" for="args" th:for="'args-' + ${command.id()}"
+                               th:text="'Аргументи команди ' + ${command.name()}">Аргументи команди</label>
+                        <input class="args-input" type="text" id="args" name="args" value="{}"
+                               th:id="'args-' + ${command.id()}">
+                        <button type="submit" class="btn btn-sm btn-primary">Виконати</button>
+                    </form>
                 </li>
             </ul>
             <p class="empty" th:if="${commands.isEmpty()}">Для цього пристрою ще немає команд.</p>
+        </section>
+
+        <section class="card">
+            <h2>Журнал виконання</h2>
+            <ul class="list" th:if="${!journal.isEmpty()}">
+                <li class="list-item" th:each="entry : ${journal}">
+                    <div>
+                        <div class="list-item__title" th:text="${entry.commandName()}">turn_on</div>
+                        <div class="small muted">
+                            <span th:text="${entry.executedByEmail()}">user@example.com</span>
+                            · <span th:text="${#temporals.format(entry.requestedAt(), 'dd.MM.yyyy HH:mm:ss')}">01.01.2026 00:00:00</span>
+                        </div>
+                        <div class="small muted">
+                            Аргументи: <code th:text="${entry.args()}">{}</code>
+                        </div>
+                    </div>
+                    <span class="badge"
+                          th:classappend="${entry.status() == 'SUCCESS'} ? 'badge-success' : (${entry.status() == 'FAILED'} ? 'badge-failed' : 'badge-pending')"
+                          th:text="${entry.status()}">SUCCESS</span>
+                </li>
+            </ul>
+            <p class="empty" th:if="${journal.isEmpty()}">Команди ще не виконувалися.</p>
+        </section>
+
+        <section class="card" th:if="${isOwner}">
+            <h2>Доступи</h2>
+            <ul class="list">
+                <li class="list-item" th:each="access : ${accesses}">
+                    <div>
+                        <div class="list-item__title" th:text="${access.email()}">user@example.com</div>
+                        <div class="small muted" th:text="${access.name()}">Ім'я</div>
+                    </div>
+                    <div class="inline-form">
+                        <span class="badge"
+                              th:classappend="${access.role().name() == 'OWNER'} ? 'badge-owner' : 'badge-guest'"
+                              th:text="${access.role()}">GUEST</span>
+                        <form method="post"
+                              th:action="@{/devices/{id}/accesses/{userId}/revoke(id=${device.id()},userId=${access.userId()})}">
+                            <button type="submit" class="btn btn-sm btn-danger">Відкликати</button>
+                        </form>
+                    </div>
+                </li>
+            </ul>
+        </section>
+
+        <section class="card" th:if="${isOwner}">
+            <h2>Надати доступ</h2>
+            <form th:action="@{/devices/{id}/accesses(id=${device.id()})}" method="post">
+                <div class="field">
+                    <label for="email">Email користувача</label>
+                    <input id="email" type="email" name="email" required>
+                </div>
+                <div class="field">
+                    <label for="role">Роль</label>
+                    <select id="role" name="role" required>
+                        <option th:each="accessRole : ${roles}" th:value="${accessRole}" th:text="${accessRole}"
+                                th:selected="${accessRole.name() == 'GUEST'}">GUEST</option>
+                    </select>
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">Надати доступ</button>
+                </div>
+            </form>
         </section>
 
         <section class="card" th:if="${isOwner}">

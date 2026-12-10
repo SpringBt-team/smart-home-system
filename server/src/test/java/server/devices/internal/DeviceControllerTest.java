@@ -1,5 +1,6 @@
 package server.devices.internal;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -15,13 +16,14 @@ import server.devices.DeviceResponse;
 import server.devices.DeviceService;
 import server.devices.DeviceType;
 import server.users.User;
+import server.users.UserAccount;
+import server.users.UserService;
 
+import java.security.Principal;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -43,16 +45,29 @@ class DeviceControllerTest {
     @MockitoBean
     private DeviceService deviceService;
 
+    @MockitoBean
+    private UserService userService;
+
+    private final UUID currentUserId = UUID.randomUUID();
+    private final Principal principal = () -> "current@example.com";
+
+    @BeforeEach
+    void currentUser() {
+        when(userService.findByEmail("current@example.com")).thenReturn(new UserAccount(
+                currentUserId, "current@example.com", "Поточний", Instant.parse("2026-01-01T00:00:00Z")));
+    }
+
     @Test
     void createDeviceReturns201WithLocationAndBody() throws Exception {
         UUID id = UUID.randomUUID();
         Instant now = Instant.parse("2026-01-01T00:00:00Z");
         Device device = new Device("Лампа", DeviceType.LAMP, now);
         ReflectionTestUtils.setField(device, "id", id);
-        when(deviceService.create(eq("Лампа"), eq(DeviceType.LAMP), isNull()))
+        when(deviceService.create("Лампа", DeviceType.LAMP, currentUserId))
                 .thenReturn(DeviceResponse.from(device));
 
         mockMvc.perform(post("/api/devices")
+                        .principal(principal)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -120,13 +135,12 @@ class DeviceControllerTest {
     }
 
     @Test
-    void createDevicePassesUserFromHeaderAsOwner() throws Exception {
-        UUID userId = UUID.randomUUID();
+    void createDevicePassesAuthenticatedUserAsOwner() throws Exception {
         Device device = device(UUID.randomUUID(), "Лампа", DeviceType.LAMP);
-        when(deviceService.create("Лампа", DeviceType.LAMP, userId)).thenReturn(DeviceResponse.from(device));
+        when(deviceService.create("Лампа", DeviceType.LAMP, currentUserId)).thenReturn(DeviceResponse.from(device));
 
         mockMvc.perform(post("/api/devices")
-                        .header("X-User-Id", userId.toString())
+                        .principal(principal)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -136,21 +150,7 @@ class DeviceControllerTest {
                                 """))
                 .andExpect(status().isCreated());
 
-        verify(deviceService).create("Лампа", DeviceType.LAMP, userId);
-    }
-
-    @Test
-    void createDeviceReturns400WhenUserHeaderIsNotUuid() throws Exception {
-        mockMvc.perform(post("/api/devices")
-                        .header("X-User-Id", "not-a-uuid")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {
-                                  "name": "Лампа",
-                                  "type": "LAMP"
-                                }
-                                """))
-                .andExpect(status().isBadRequest());
+        verify(deviceService).create("Лампа", DeviceType.LAMP, currentUserId);
     }
 
     @Test

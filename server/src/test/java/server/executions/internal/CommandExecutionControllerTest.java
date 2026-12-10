@@ -1,10 +1,12 @@
 package server.executions.internal;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.http.MediaType;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
@@ -21,7 +23,10 @@ import server.executions.CommandExecutionService;
 import server.executions.ExecutionStatus;
 import server.executions.InvalidStateTransitionException;
 import server.users.User;
+import server.users.UserAccount;
+import server.users.UserService;
 
+import java.security.Principal;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -29,7 +34,6 @@ import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -54,6 +58,11 @@ class CommandExecutionControllerTest {
     @MockitoBean
     private CommandExecutionService commandExecutionService;
 
+    @MockitoBean
+    private UserService userService;
+
+    private final Principal principal = () -> "olena@example.com";
+
     private final UUID deviceId = UUID.randomUUID();
     private final UUID commandId = UUID.randomUUID();
     private final UUID executionId = UUID.randomUUID();
@@ -69,6 +78,12 @@ class CommandExecutionControllerTest {
         return execution;
     }
 
+    @BeforeEach
+    void currentUser() {
+        when(userService.findByEmail("olena@example.com"))
+                .thenReturn(new UserAccount(userId, "olena@example.com", "Олена", REQUESTED_AT));
+    }
+
     private User user() {
         User user = new User("olena@example.com", "hash", "Олена", REQUESTED_AT);
         ReflectionTestUtils.setField(user, "id", userId);
@@ -81,7 +96,7 @@ class CommandExecutionControllerTest {
                 .thenReturn(CommandExecutionResponse.from(execution(Map.of("brightness", 80), user())));
 
         mockMvc.perform(post("/api/devices/{deviceId}/commands/{commandId}/executions", deviceId, commandId)
-                        .header("X-User-Id", userId)
+                        .principal(principal)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -101,44 +116,12 @@ class CommandExecutionControllerTest {
     }
 
     @Test
-    void executeCommandWithoutUserHeaderPassesNullUser() throws Exception {
-        when(commandExecutionService.execute(eq(deviceId), eq(commandId), isNull(), anyMap()))
-                .thenReturn(CommandExecutionResponse.from(execution(Map.of(), null)));
-
-        mockMvc.perform(post("/api/devices/{deviceId}/commands/{commandId}/executions", deviceId, commandId)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {
-                                  "args": {}
-                                }
-                                """))
-                .andExpect(status().isAccepted())
-                .andExpect(jsonPath("$.executedById").doesNotExist())
-                .andExpect(jsonPath("$.executedByEmail").doesNotExist());
-    }
-
-    @Test
-    void executeCommandReturns400WhenUserHeaderIsNotUuid() throws Exception {
-        mockMvc.perform(post("/api/devices/{deviceId}/commands/{commandId}/executions", deviceId, commandId)
-                        .header("X-User-Id", "not-a-uuid")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {
-                                  "args": {}
-                                }
-                                """))
-                .andExpect(status().isBadRequest());
-
-        verifyNoInteractions(commandExecutionService);
-    }
-
-    @Test
     void executeCommandReturns404ProblemDetailWhenCommandDoesNotBelongToDevice() throws Exception {
         when(commandExecutionService.execute(eq(deviceId), eq(commandId), eq(userId), anyMap()))
                 .thenThrow(new CommandNotFoundException(deviceId, commandId));
 
         mockMvc.perform(post("/api/devices/{deviceId}/commands/{commandId}/executions", deviceId, commandId)
-                        .header("X-User-Id", userId)
+                        .principal(principal)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -150,6 +133,24 @@ class CommandExecutionControllerTest {
                 .andExpect(jsonPath("$.status").value(404))
                 .andExpect(jsonPath("$.detail").value(
                         "Команду з id " + commandId + " для пристрою " + deviceId + " не знайдено"));
+    }
+
+    @Test
+    void executeCommandReturns403ProblemDetailWhenUserMayNotExecute() throws Exception {
+        when(commandExecutionService.execute(eq(deviceId), eq(commandId), eq(userId), anyMap()))
+                .thenThrow(new AccessDeniedException("denied"));
+
+        mockMvc.perform(post("/api/devices/{deviceId}/commands/{commandId}/executions", deviceId, commandId)
+                        .principal(principal)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "args": {}
+                                }
+                                """))
+                .andExpect(status().isForbidden())
+                .andExpect(header().string("Content-Type", "application/problem+json"))
+                .andExpect(jsonPath("$.status").value(403));
     }
 
     @Test

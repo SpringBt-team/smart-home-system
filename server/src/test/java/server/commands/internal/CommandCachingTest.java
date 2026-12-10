@@ -95,7 +95,7 @@ class CommandCachingTest {
     void createEvictsCommandList() {
         when(deviceRepository.findById(device.getId())).thenReturn(Optional.of(device));
         when(commandRepository.existsByDeviceIdAndName(device.getId(), "turn_off")).thenReturn(false);
-        when(commandRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        when(commandRepository.saveAndFlush(any())).thenAnswer(invocation -> invocation.getArgument(0));
         commandService.findAllByDevice(device.getId(), null);
         clearInvocations(commandRepository);
 

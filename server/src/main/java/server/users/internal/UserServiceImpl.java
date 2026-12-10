@@ -32,7 +32,6 @@ class UserServiceImpl implements UserService {
             throw new EmailAlreadyRegisteredException(email);
         }
 
-        // Hibernate сам згенерує UUID завдяки @GeneratedValue
         User user = new User(email, passwordEncoder.encode(rawPassword), name, Instant.now());
 
         User saved = userRepository.save(user);
@@ -42,7 +41,7 @@ class UserServiceImpl implements UserService {
     @Override
     @Transactional(readOnly = true)
     public UserAccount findById(UUID id) {
-        return toAccount(getUser(id));
+        return toAccount(loadUser(id));
     }
 
     @Override
@@ -56,19 +55,19 @@ class UserServiceImpl implements UserService {
     @Override
     @Transactional(readOnly = true)
     public UserAccount findByEmail(String email) {
-        return toAccount(getUserByEmail(email));
+        return toAccount(loadUserByEmail(email));
     }
 
     @Override
     @Transactional(readOnly = true)
     public User getUser(UUID id) {
-        return userRepository.findById(id).orElseThrow(() -> new UserNotFoundException(id));
+        return loadUser(id);
     }
 
     @Override
     @Transactional(readOnly = true)
     public User getUserByEmail(String email) {
-        return userRepository.findByEmail(email).orElseThrow(() -> new UserNotFoundException(email));
+        return loadUserByEmail(email);
     }
 
     @Override
@@ -83,7 +82,7 @@ class UserServiceImpl implements UserService {
     @Override
     @AuditAction(action = "RENAME_USER")
     public UserAccount rename(UUID id, String newName) {
-        User user = getUser(id);
+        User user = loadUser(id);
         user.setName(newName);
         return toAccount(userRepository.save(user));
     }
@@ -95,6 +94,14 @@ class UserServiceImpl implements UserService {
             throw new UserNotFoundException(id);
         }
         userRepository.deleteById(id);
+    }
+
+    private User loadUser(UUID id) {
+        return userRepository.findById(id).orElseThrow(() -> new UserNotFoundException(id));
+    }
+
+    private User loadUserByEmail(String email) {
+        return userRepository.findByEmail(email).orElseThrow(() -> new UserNotFoundException(email));
     }
 
     private UserAccount toAccount(User user) {
