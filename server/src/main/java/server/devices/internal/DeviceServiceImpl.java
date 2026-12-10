@@ -5,6 +5,7 @@ import com.springbt.smarthome.common.metrics.Monitored;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.cache.annotation.Caching;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import server.devices.AccessRole;
@@ -85,6 +86,7 @@ class DeviceServiceImpl implements DeviceService {
 
     @Override
     @Transactional
+    @PreAuthorize("@deviceAccessChecker.isOwner(#id, authentication)")
     @AuditAction(action = "RENAME_DEVICE")
     @Caching(evict = {
             @CacheEvict(value = DEVICE_SUMMARIES, key = "#id"),
@@ -99,6 +101,7 @@ class DeviceServiceImpl implements DeviceService {
 
     @Override
     @Transactional
+    @PreAuthorize("@deviceAccessChecker.isOwner(#id, authentication)")
     @AuditAction(action = "DELETE_DEVICE")
     @Caching(evict = {
             @CacheEvict(value = DEVICE_SUMMARIES, key = "#id"),
