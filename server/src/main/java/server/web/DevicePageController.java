@@ -17,28 +17,34 @@ import server.devices.AccessRole;
 import server.devices.DeviceSummary;
 import server.devices.DeviceNotFoundException;
 import server.devices.DeviceService;
+import server.executions.CommandExecutionService;
 import server.users.UserAccount;
 import server.users.UserService;
 
 import java.security.Principal;
+import java.util.List;
 import java.util.UUID;
 
 @Controller
 class DevicePageController {
     private static final String COMMAND_FORM = "commandForm";
     private static final String DEVICE_VIEW = "devices/details";
+    private static final int JOURNAL_SIZE = 10;
 
     private final DeviceService deviceService;
     private final CommandService commandService;
     private final UserService userService;
+    private final CommandExecutionService executionService;
 
     DevicePageController(
             DeviceService deviceService,
             CommandService commandService,
-            UserService userService) {
+            UserService userService,
+            CommandExecutionService executionService) {
         this.deviceService = deviceService;
         this.commandService = commandService;
         this.userService = userService;
+        this.executionService = executionService;
     }
 
     @GetMapping("/devices/{id}")
@@ -56,10 +62,27 @@ class DevicePageController {
         model.addAttribute("isOwner", isOwner);
         model.addAttribute("commands", commandService.findAllByDevice(
                 id, isOwner ? null : RequiredRole.GUEST));
+        model.addAttribute("journal", executionService
+                .findJournal(id, isOwner ? null : user.id()).stream()
+                .limit(JOURNAL_SIZE)
+                .toList());
+        if (isOwner) {
+            model.addAttribute("accesses", accessRows(id));
+            model.addAttribute("roles", AccessRole.values());
+        }
         if (!model.containsAttribute(COMMAND_FORM)) {
             model.addAttribute(COMMAND_FORM, DeviceCommandForm.empty());
         }
         return DEVICE_VIEW;
+    }
+
+    private List<AccessRow> accessRows(UUID deviceId) {
+        return deviceService.getWithAccesses(deviceId).accesses().stream()
+                .map(access -> {
+                    UserAccount holder = userService.findById(access.userId());
+                    return new AccessRow(holder.id(), holder.email(), holder.name(), access.role());
+                })
+                .toList();
     }
 
     @PostMapping("/devices/{id}/commands")

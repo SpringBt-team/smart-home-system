@@ -15,6 +15,9 @@ import server.commands.CommandResponse;
 import server.commands.CommandService;
 import server.commands.RequiredRole;
 import server.devices.AccessRole;
+import server.devices.DeviceAccessResponse;
+import server.devices.DeviceResponse;
+import server.executions.CommandExecutionService;
 import server.devices.Device;
 import server.devices.DeviceNotFoundException;
 import server.devices.DeviceService;
@@ -57,6 +60,9 @@ class DevicePageControllerTest {
     @MockitoBean
     private UserService userService;
 
+    @MockitoBean
+    private CommandExecutionService executionService;
+
     @Test
     void guestSeesOnlyGuestCommandsAndNoCreationForm() throws Exception {
         UUID deviceId = UUID.randomUUID();
@@ -88,13 +94,20 @@ class DevicePageControllerTest {
         List<CommandResponse> commands = List.of(command(deviceId, "owner_command", RequiredRole.OWNER));
         when(commandService.findAllByDevice(deviceId, null))
                 .thenReturn(commands);
+        DeviceAccessResponse ownerAccess = new DeviceAccessResponse(
+                UUID.randomUUID(), deviceId, owner.getId(), AccessRole.OWNER, owner.getId(), CREATED_AT);
+        when(deviceService.getWithAccesses(deviceId)).thenReturn(
+                new DeviceResponse(deviceId, "Lamp", DeviceType.LAMP, CREATED_AT, List.of(ownerAccess)));
+        when(userService.findById(owner.getId())).thenReturn(accountOf(owner));
+        when(executionService.findJournal(deviceId, null)).thenReturn(List.of());
 
         mockMvc.perform(get("/devices/{id}", deviceId)
                         .principal(owner::getEmail))
                 .andExpect(status().isOk())
                 .andExpect(view().name("devices/details"))
                 .andExpect(model().attribute("isOwner", true))
-                .andExpect(model().attribute("commands", commands));
+                .andExpect(model().attribute("commands", commands))
+                .andExpect(model().attributeExists("accesses", "roles", "journal"));
 
         verify(commandService).findAllByDevice(deviceId, null);
     }
