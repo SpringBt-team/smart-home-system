@@ -38,13 +38,19 @@ class CommandArgsValidatorTest {
 
     @Test
     void acceptsArgumentsThatMatchTheSchema() {
-        assertThatCode(() -> validator().validate(BRIGHTNESS_SCHEMA, Map.of("brightness", 50)))
+        CommandArgsValidator validator = validator();
+        Map<String, Object> args = Map.of("brightness", 50);
+
+        assertThatCode(() -> validator.validate(BRIGHTNESS_SCHEMA, args))
                 .doesNotThrowAnyException();
     }
 
     @Test
     void reportsMissingRequiredPropertyInUkrainianRegardlessOfDefaultLocale() {
-        assertThatThrownBy(() -> validator().validate(BRIGHTNESS_SCHEMA, Map.of()))
+        CommandArgsValidator validator = validator();
+        Map<String, Object> args = Map.of();
+
+        assertThatThrownBy(() -> validator.validate(BRIGHTNESS_SCHEMA, args))
                 .isInstanceOfSatisfying(InvalidCommandArgsException.class, exception -> {
                     assertThat(exception.getErrors()).containsKey("brightness");
                     assertThat(exception.getErrors().get("brightness")).contains("необхідна властивість");
@@ -53,27 +59,39 @@ class CommandArgsValidatorTest {
 
     @Test
     void reportsValueAboveMaximum() {
-        assertThatThrownBy(() -> validator().validate(BRIGHTNESS_SCHEMA, Map.of("brightness", 150)))
+        CommandArgsValidator validator = validator();
+        Map<String, Object> args = Map.of("brightness", 150);
+
+        assertThatThrownBy(() -> validator.validate(BRIGHTNESS_SCHEMA, args))
                 .isInstanceOfSatisfying(InvalidCommandArgsException.class, exception ->
                         assertThat(exception.getErrors()).containsKey("brightness"));
     }
 
     @Test
     void reportsWrongType() {
-        assertThatThrownBy(() -> validator().validate(BRIGHTNESS_SCHEMA, Map.of("brightness", "high")))
+        CommandArgsValidator validator = validator();
+        Map<String, Object> args = Map.of("brightness", "high");
+
+        assertThatThrownBy(() -> validator.validate(BRIGHTNESS_SCHEMA, args))
                 .isInstanceOfSatisfying(InvalidCommandArgsException.class, exception ->
                         assertThat(exception.getErrors()).containsKey("brightness"));
     }
 
     @Test
     void rejectsUnknownProperties() {
-        assertThatThrownBy(() -> validator().validate(BRIGHTNESS_SCHEMA, Map.of("brightness", 10, "color", "red")))
+        CommandArgsValidator validator = validator();
+        Map<String, Object> args = Map.of("brightness", 10, "color", "red");
+
+        assertThatThrownBy(() -> validator.validate(BRIGHTNESS_SCHEMA, args))
                 .isInstanceOf(InvalidCommandArgsException.class);
     }
 
     @Test
     void rejectsSchemaThatIsNotJson() {
-        assertThatThrownBy(() -> validator().validate("{not json", Map.of()))
+        CommandArgsValidator validator = validator();
+        Map<String, Object> args = Map.of();
+
+        assertThatThrownBy(() -> validator.validate("{not json", args))
                 .isInstanceOf(InvalidCommandArgsException.class)
                 .hasMessageContaining("JSON");
     }
