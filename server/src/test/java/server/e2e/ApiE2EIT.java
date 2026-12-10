@@ -58,7 +58,7 @@ class ApiE2EIT {
         client.post().uri("/api/devices/{id}/accesses", deviceId)
                 .header(HttpHeaders.AUTHORIZATION, ownerToken)
                 .contentType(MediaType.APPLICATION_JSON)
-                .body(Map.of("email", SeedData.GUEST_EMAIL, "role", "GUEST", "grantedById", ownerId))
+                .body(Map.of("email", SeedData.GUEST_EMAIL, "role", "GUEST"))
                 .exchange()
                 .expectStatus().isCreated();
         assertThat(jdbc.sql("select role from device_accesses where device_id = ? and user_id = ?")

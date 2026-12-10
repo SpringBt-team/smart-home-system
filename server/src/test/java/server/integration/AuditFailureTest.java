@@ -107,9 +107,8 @@ class AuditFailureTest {
     @Test
     void grantAccessTwiceShouldReturn409AndAuditFailure() throws Exception {
         String ownerToken = bearerToken(SeedData.OWNER_EMAIL);
-        UUID ownerId = userId(SeedData.OWNER_EMAIL);
         UUID deviceId = createDevice(ownerToken, "Audit Access Lamp");
-        String grantJson = "{\"email\":\"" + SeedData.GUEST_EMAIL + "\",\"role\":\"GUEST\",\"grantedById\":\"" + ownerId + "\"}";
+        String grantJson = "{\"email\":\"" + SeedData.GUEST_EMAIL + "\",\"role\":\"GUEST\"}";
 
         mockMvc.perform(post("/api/devices/{id}/accesses", deviceId)
                         .header(HttpHeaders.AUTHORIZATION, ownerToken)
@@ -159,10 +158,5 @@ class AuditFailureTest {
                 .andExpect(status().isOk())
                 .andReturn();
         return "Bearer " + JsonPath.read(result.getResponse().getContentAsString(), "$.accessToken");
-    }
-
-    private UUID userId(String email) {
-        return jdbc.sql("select id from users where email = ?")
-                .param(email).query(UUID.class).single();
     }
 }

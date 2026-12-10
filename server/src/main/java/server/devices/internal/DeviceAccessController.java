@@ -21,6 +21,8 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 import server.devices.DeviceAccessResponse;
+import server.users.UserService;
+import java.security.Principal;
 import java.util.List;
 import java.util.UUID;
 
@@ -29,15 +31,18 @@ import java.util.UUID;
 class DeviceAccessController {
 
     private final DeviceAccessService accessService;
-    DeviceAccessController(DeviceAccessService accessService) {
+    private final UserService userService;
+
+    DeviceAccessController(DeviceAccessService accessService, UserService userService) {
         this.accessService = accessService;
+        this.userService = userService;
     }
 
     @AuditedEndpoint
     @CachedEndpoint
     @OwnerOnlyEndpoint
     @EventPublishingEndpoint
-    @Operation(summary = "Надати доступ до пристрою", description = "Надає користувачеві (за email) роль OWNER або GUEST на пристрої.")
+    @Operation(summary = "Надати доступ до пристрою", description = "Надає користувачеві (за email) роль OWNER або GUEST на пристрої; той, хто надає доступ, визначається за токеном.")
     @ApiResponse(responseCode = "201", description = "Доступ надано")
     @BadRequestResponse
     @NotFoundResponse
@@ -45,12 +50,13 @@ class DeviceAccessController {
     @PostMapping("/devices/{id}/accesses")
     ResponseEntity<DeviceAccessResponse> grant(
             @Parameter(description = "Ідентифікатор пристрою", example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable UUID id,
-            @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Email користувача, роль і хто надає доступ") @Valid @RequestBody GrantAccessRequest request) {
+            @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Email користувача та роль") @Valid @RequestBody GrantAccessRequest request,
+            Principal principal) {
         DeviceAccessResponse access = accessService.grant(
                 id,
                 request.email(),
                 request.role(),
-                request.grantedById()
+                userService.findByEmail(principal.getName()).id()
         );
         return ResponseEntity
                 .status(HttpStatus.CREATED)

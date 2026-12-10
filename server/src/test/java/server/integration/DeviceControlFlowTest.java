@@ -45,7 +45,6 @@ class DeviceControlFlowTest {
         UUID guestId = userId(SeedData.GUEST_EMAIL);
         String ownerToken = login(SeedData.OWNER_EMAIL);
 
-        // (1) owner creates a device and becomes its OWNER
         String deviceBody = mockMvc.perform(post("/api/devices")
                         .header(HttpHeaders.AUTHORIZATION, ownerToken)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -55,7 +54,6 @@ class DeviceControlFlowTest {
         UUID deviceId = UUID.fromString(JsonPath.read(deviceBody, "$.id"));
         assertThat(role(deviceId, ownerId)).isEqualTo("OWNER");
 
-        // (2) turn_on for GUEST, set_brightness for OWNER
         UUID turnOnId = createCommand(ownerToken, deviceId, "turn_on", "GUEST");
         UUID brightnessId = createCommand(ownerToken, deviceId, "set_brightness", "OWNER");
         assertThat(jdbc.sql("select required_role from command where id = ?")
@@ -63,22 +61,18 @@ class DeviceControlFlowTest {
         assertThat(jdbc.sql("select required_role from command where id = ?")
                 .param(brightnessId).query(String.class).single()).isEqualTo("OWNER");
 
-        // (3) owner grants guest access
         mockMvc.perform(post("/api/devices/{id}/accesses", deviceId)
                         .header(HttpHeaders.AUTHORIZATION, ownerToken)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"email\":\"" + SeedData.GUEST_EMAIL + "\",\"role\":\"GUEST\",\"grantedById\":\""
-                                + ownerId + "\"}"))
+                        .content("{\"email\":\"" + SeedData.GUEST_EMAIL + "\",\"role\":\"GUEST\"}"))
                 .andExpect(status().isCreated());
         assertThat(role(deviceId, guestId)).isEqualTo("GUEST");
 
-        // (4) guest runs turn_on
         String guestToken = login(SeedData.GUEST_EMAIL);
         runTurnOn(guestToken, deviceId, turnOnId);
         assertThat(jdbc.sql("select status from command_executions where command_id = ? and executed_by_id = ?")
                 .params(turnOnId, guestId).query(String.class).single()).isEqualTo("SUCCESS");
 
-        // (5) owner runs it too; the journal shows both, the guest filter only the guest's
         runTurnOn(ownerToken, deviceId, turnOnId);
         mockMvc.perform(get("/api/devices/{id}/executions", deviceId)
                         .header(HttpHeaders.AUTHORIZATION, ownerToken))
@@ -91,7 +85,6 @@ class DeviceControlFlowTest {
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].executedByEmail").value(SeedData.GUEST_EMAIL));
 
-        // (7) owner revokes guest access and deletes the device
         mockMvc.perform(delete("/api/devices/{id}/accesses/{userId}", deviceId, guestId)
                         .header(HttpHeaders.AUTHORIZATION, ownerToken))
                 .andExpect(status().isNoContent());
@@ -110,11 +103,9 @@ class DeviceControlFlowTest {
     @Test
     void guestAndStrangerCannotManageCommandsOrAccess() throws Exception {
         UUID deviceId = seedDeviceId();
-        UUID ownerId = userId(SeedData.OWNER_EMAIL);
         UUID commandId = createCommand(login(SeedData.OWNER_EMAIL), deviceId, "turn_on", "GUEST");
         String guestToken = login(SeedData.GUEST_EMAIL);
 
-        // (6) guest: create, update, delete a command and grant access are all 403
         mockMvc.perform(post("/api/devices/{id}/commands", deviceId)
                         .header(HttpHeaders.AUTHORIZATION, guestToken)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -131,18 +122,15 @@ class DeviceControlFlowTest {
         mockMvc.perform(post("/api/devices/{id}/accesses", deviceId)
                         .header(HttpHeaders.AUTHORIZATION, guestToken)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"email\":\"" + SeedData.STRANGER_EMAIL + "\",\"role\":\"GUEST\",\"grantedById\":\""
-                                + ownerId + "\"}"))
+                        .content("{\"email\":\"" + SeedData.STRANGER_EMAIL + "\",\"role\":\"GUEST\"}"))
                 .andExpect(status().isForbidden());
 
-        // stranger cannot create a command
         mockMvc.perform(post("/api/devices/{id}/commands", deviceId)
                         .header(HttpHeaders.AUTHORIZATION, login(SeedData.STRANGER_EMAIL))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"turn_off\",\"argsSchema\":\"{}\",\"requiredRole\":\"GUEST\"}"))
                 .andExpect(status().isForbidden());
 
-        // tables unchanged: still the one command, still GUEST, no new access
         assertThat(count("select count(*) from command where device_id = ?", deviceId)).isEqualTo(1);
         assertThat(jdbc.sql("select required_role from command where id = ?")
                 .param(commandId).query(String.class).single()).isEqualTo("GUEST");
@@ -192,8 +180,7 @@ class DeviceControlFlowTest {
         mockMvc.perform(post("/api/devices/{id}/accesses", deviceId)
                         .header(HttpHeaders.AUTHORIZATION, ownerToken)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"email\":\"" + SeedData.GUEST_EMAIL + "\",\"role\":\"OWNER\",\"grantedById\":\""
-                                + ownerId + "\"}"))
+                        .content("{\"email\":\"" + SeedData.GUEST_EMAIL + "\",\"role\":\"OWNER\"}"))
                 .andExpect(status().isCreated());
 
         mockMvc.perform(delete("/api/devices/{id}/accesses/{userId}", deviceId, ownerId)
