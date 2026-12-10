@@ -83,7 +83,7 @@ class AuditSuccessTest {
                         .header(HttpHeaders.AUTHORIZATION, ownerToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"args\":{}}"))
-                .andExpect(status().isAccepted())
+                .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("SUCCESS"));
 
         assertThat(auditCount("EXECUTE_COMMAND")).isEqualTo(1);

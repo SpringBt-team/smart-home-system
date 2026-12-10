@@ -132,7 +132,7 @@
                     "listen": "test",
                     "script": {
                         "exec": [
-                            "pm.test(\"Статус 202\", () => { pm.response.to.have.status(202); });",
+                            "pm.test(\"Статус 200\", () => { pm.response.to.have.status(200); });",
                             "pm.test(\"Статус виконання SUCCESS\", () => { pm.expect(pm.response.json().status).to.eql(\"SUCCESS\"); });",
                             "pm.environment.set(\"executionId\", pm.response.json().id);"
                         ]

@@ -23,8 +23,7 @@ class CommandExecutionTest {
     private static final Set<Arguments> ALLOWED_TRANSITIONS = Set.of(
             Arguments.of(ExecutionStatus.PENDING, ExecutionStatus.RUNNING),
             Arguments.of(ExecutionStatus.RUNNING, ExecutionStatus.SUCCESS),
-            Arguments.of(ExecutionStatus.RUNNING, ExecutionStatus.FAILED),
-            Arguments.of(ExecutionStatus.RUNNING, ExecutionStatus.TIMEOUT));
+            Arguments.of(ExecutionStatus.RUNNING, ExecutionStatus.FAILED));
 
     static Stream<Arguments> allowedTransitions() {
         return ALLOWED_TRANSITIONS.stream();
@@ -100,6 +99,6 @@ class CommandExecutionTest {
     }
 
     static Stream<ExecutionStatus> terminalStatuses() {
-        return Stream.of(ExecutionStatus.SUCCESS, ExecutionStatus.FAILED, ExecutionStatus.TIMEOUT);
+        return Stream.of(ExecutionStatus.SUCCESS, ExecutionStatus.FAILED);
     }
 }

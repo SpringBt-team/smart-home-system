@@ -140,7 +140,7 @@
 | `deviceId` | `FK → Device` | дублюється для швидшого пошуку логів по пристрою без join |
 | `executedById` | `FK → User` | |
 | `args` | `JSON` | фактичні значення аргументів цього виклику |
-| `status` | `enum{PENDING, RUNNING, SUCCESS, FAILED, TIMEOUT}` | `PENDING` — у черзі; `RUNNING` — передано на виконання, очікуємо відповідь; `TIMEOUT` — пристрій не відповів вчасно |
+| `status` | `enum{PENDING, RUNNING, SUCCESS, FAILED}` | `PENDING` — створено; `RUNNING` — передано пристрою; `SUCCESS` / `FAILED` — результат. Виконання синхронне, тож у базі зберігаються лише `SUCCESS` і `FAILED` |
 | `requestedAt` | `timestamp` | |
 | `completedAt` | `timestamp` | `null`, поки `status` у `PENDING` або `RUNNING` |
 
@@ -149,10 +149,9 @@
 | Із стану | Дозволені переходи |
 |---|---|
 | `PENDING` | `RUNNING` |
-| `RUNNING` | `SUCCESS`, `FAILED`, `TIMEOUT` |
+| `RUNNING` | `SUCCESS`, `FAILED` |
 | `SUCCESS` | — (термінальний) |
 | `FAILED` | — (термінальний) |
-| `TIMEOUT` | — (термінальний) |
 
 Будь-яка спроба іншого переходу (напр. `PENDING → SUCCESS` в обхід `RUNNING`, чи вихід з термінального стану) кидає `InvalidStateTransitionException`.
 

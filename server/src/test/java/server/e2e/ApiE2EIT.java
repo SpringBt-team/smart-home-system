@@ -70,8 +70,7 @@ class ApiE2EIT {
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(Map.of("args", Map.of()))
                 .exchange()
-                .expectStatus().isAccepted()
-                .expectHeader().exists(HttpHeaders.LOCATION);
+                .expectStatus().isOk();
         assertThat(jdbc.sql("select status from command_executions where command_id = ? and executed_by_id = ?")
                 .params(commandId, guestId).query(String.class).single()).isEqualTo("SUCCESS");
 

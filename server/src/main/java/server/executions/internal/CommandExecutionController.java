@@ -10,14 +10,11 @@ import server.openapi.CachedEndpoint;
 import server.openapi.AuditedEndpoint;
 import server.openapi.BadRequestResponse;
 import server.openapi.NotFoundResponse;
-import server.openapi.UnprocessableResponse;
 
 import jakarta.validation.Valid;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -27,9 +24,7 @@ import org.springframework.web.bind.annotation.RestController;
 import server.executions.CommandExecutionResponse;
 import server.executions.CommandExecutionService;
 
-import server.ApiPaths;
 import server.users.UserService;
-import java.net.URI;
 import java.security.Principal;
 import java.util.List;
 import java.util.UUID;
@@ -52,21 +47,17 @@ class CommandExecutionController {
     @CachedEndpoint
     @EventPublishingEndpoint
     @Operation(summary = "Виконати команду", description = "Перевіряє аргументи за схемою команди, виконує її на пристрої та записує результат у журнал.")
-    @ApiResponse(responseCode = "202", description = "Команду прийнято до виконання; заголовок Location містить адресу виконання")
+    @ApiResponse(responseCode = "200", description = "Команду виконано; у відповіді запис журналу зі статусом SUCCESS або FAILED")
     @BadRequestResponse
     @NotFoundResponse
     @PostMapping("/commands/{commandId}/executions")
-    ResponseEntity<CommandExecutionResponse> run(
+    CommandExecutionResponse run(
             @Parameter(description = "Ідентифікатор пристрою", example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable UUID deviceId,
             @Parameter(description = "Ідентифікатор команди", example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable UUID commandId,
             Principal principal,
             @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Аргументи виконання команди згідно з її схемою") @Valid @RequestBody ExecuteCommandRequest request) {
-        CommandExecutionResponse execution = commandExecutionService.execute(deviceId, commandId,
+        return commandExecutionService.execute(deviceId, commandId,
                 userService.findByEmail(principal.getName()).id(), request.args());
-        URI location = URI.create(ApiPaths.PREFIX + "/devices/" + deviceId + "/executions/" + execution.id());
-        return ResponseEntity.status(HttpStatus.ACCEPTED)
-                .location(location)
-                .body(execution);
     }
 
     @MonitoredEndpoint
@@ -91,21 +82,6 @@ class CommandExecutionController {
             @Parameter(description = "Ідентифікатор пристрою", example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable UUID deviceId,
             @Parameter(description = "Ідентифікатор виконання", example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable UUID executionId) {
         return commandExecutionService.findById(deviceId, executionId);
-    }
-
-    @AuditedEndpoint
-    @CachedEndpoint
-    @Operation(summary = "Змінити статус виконання", description = "Переводить виконання в новий статус за допустимими переходами (PENDING, RUNNING, SUCCESS, FAILED, TIMEOUT).")
-    @ApiResponse(responseCode = "200", description = "Статус змінено")
-    @BadRequestResponse
-    @NotFoundResponse
-    @UnprocessableResponse
-    @PatchMapping("/executions/{executionId}")
-    CommandExecutionResponse changeStatus(
-            @Parameter(description = "Ідентифікатор пристрою", example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable UUID deviceId,
-            @Parameter(description = "Ідентифікатор виконання", example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable UUID executionId,
-            @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Новий статус виконання") @Valid @RequestBody ChangeStatusRequest request) {
-        return commandExecutionService.changeStatus(deviceId, executionId, request.status());
     }
 
     @AuditedEndpoint

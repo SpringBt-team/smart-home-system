@@ -152,9 +152,9 @@ class DeviceControlFlowTest {
         mockMvc.perform(executionRequest(strangerToken, deviceId, ownerCommandId)).andExpect(status().isForbidden());
         assertThat(count("select count(*) from command_executions where device_id = ?", deviceId)).isZero();
 
-        mockMvc.perform(executionRequest(guestToken, deviceId, guestCommandId)).andExpect(status().isAccepted());
-        mockMvc.perform(executionRequest(ownerToken, deviceId, ownerCommandId)).andExpect(status().isAccepted());
-        mockMvc.perform(executionRequest(ownerToken, deviceId, guestCommandId)).andExpect(status().isAccepted());
+        mockMvc.perform(executionRequest(guestToken, deviceId, guestCommandId)).andExpect(status().isOk());
+        mockMvc.perform(executionRequest(ownerToken, deviceId, ownerCommandId)).andExpect(status().isOk());
+        mockMvc.perform(executionRequest(ownerToken, deviceId, guestCommandId)).andExpect(status().isOk());
         assertThat(count("select count(*) from command_executions where device_id = ?", deviceId)).isEqualTo(3);
         assertThat(count("select count(*) from command_executions where device_id = ? and executed_by_id = ?",
                 deviceId, userId(SeedData.GUEST_EMAIL))).isEqualTo(1);
@@ -236,7 +236,7 @@ class DeviceControlFlowTest {
     }
 
     private void runTurnOn(String token, UUID deviceId, UUID commandId) throws Exception {
-        mockMvc.perform(executionRequest(token, deviceId, commandId)).andExpect(status().isAccepted());
+        mockMvc.perform(executionRequest(token, deviceId, commandId)).andExpect(status().isOk());
     }
 
     private MockHttpServletRequestBuilder executionRequest(String token, UUID deviceId, UUID commandId) {

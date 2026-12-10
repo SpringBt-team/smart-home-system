@@ -113,14 +113,6 @@ class CommandExecutionServiceImpl implements CommandExecutionService {
 
     @Override
     @Transactional
-    @AuditAction(action = "CHANGE_EXECUTION_STATUS")
-    @CacheEvict(value = DEVICE_JOURNALS, allEntries = true)
-    public CommandExecutionResponse changeStatus(UUID deviceId, UUID executionId, ExecutionStatus status) {
-        return CommandExecutionResponse.from(getExecution(deviceId, executionId).transitionTo(status));
-    }
-
-    @Override
-    @Transactional
     @AuditAction(action = "DELETE_EXECUTION")
     @CacheEvict(value = DEVICE_JOURNALS, allEntries = true)
     public void delete(UUID deviceId, UUID executionId) {

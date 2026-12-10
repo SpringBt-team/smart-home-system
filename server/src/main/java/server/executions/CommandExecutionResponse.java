@@ -31,7 +31,7 @@ public record CommandExecutionResponse(
         @Schema(description = "Аргументи, з якими виконано команду", example = "{}")
         Map<String, Object> args,
 
-        @Schema(description = "Статус виконання: PENDING, RUNNING, SUCCESS, FAILED або TIMEOUT", example = "SUCCESS")
+        @Schema(description = "Статус виконання: PENDING, RUNNING, SUCCESS або FAILED", example = "SUCCESS")
         String status,
 
         @Schema(description = "Момент запиту (UTC)", example = "2026-10-06T12:00:00Z")

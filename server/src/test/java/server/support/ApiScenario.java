@@ -53,6 +53,6 @@ public class ApiScenario {
                         .header(HttpHeaders.AUTHORIZATION, token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"args\":{}}"))
-                .andExpect(status().isAccepted());
+                .andExpect(status().isOk());
     }
 }

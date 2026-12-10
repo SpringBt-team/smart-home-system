@@ -16,7 +16,6 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -43,7 +42,7 @@ class CommandExecutionCrudTest {
                         .header(HttpHeaders.AUTHORIZATION, ownerToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"args\":{}}"))
-                .andExpect(status().isAccepted())
+                .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("SUCCESS"))
                 .andExpect(jsonPath("$.executedById").value(ownerId.toString()))
                 .andReturn().getResponse().getContentAsString();
@@ -64,16 +63,6 @@ class CommandExecutionCrudTest {
                 .andExpect(jsonPath("$.commandId").value(commandId.toString()))
                 .andExpect(jsonPath("$.executedById").value(ownerId.toString()));
         assertExecutionRow(executionId, deviceId, commandId, ownerId, "SUCCESS");
-
-        int initialCount = executionCount();
-        mockMvc.perform(patch("/api/devices/{deviceId}/executions/{executionId}", deviceId, executionId)
-                        .header(HttpHeaders.AUTHORIZATION, ownerToken)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"status\":\"SUCCESS\"}"))
-                .andExpect(status().isUnprocessableEntity());
-        assertThat(executionCount()).isEqualTo(initialCount);
-        assertThat(jdbc.sql("select status from command_executions where id = ?")
-                .param(executionId).query(String.class).single()).isEqualTo("SUCCESS");
 
         mockMvc.perform(delete("/api/devices/{deviceId}/executions/{executionId}", deviceId, executionId)
                         .header(HttpHeaders.AUTHORIZATION, ownerToken))
