@@ -43,6 +43,7 @@ class ActuatorSecurityTest {
         mockMvc.perform(get("/actuator/info"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.app.name").value("Smart Home System"))
+                .andExpect(jsonPath("$.app.description").value("Система керування розумним домом"))
                 .andExpect(jsonPath("$.build.version").exists());
     }
 
