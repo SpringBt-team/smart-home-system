@@ -75,6 +75,7 @@ class DevicePageController {
         if (isOwner) {
             model.addAttribute("accesses", accessRows(id));
             model.addAttribute("roles", AccessRole.values());
+            model.addAttribute("commandRoles", RequiredRole.values());
         }
         if (!model.containsAttribute(COMMAND_FORM)) {
             model.addAttribute(COMMAND_FORM, DeviceCommandForm.empty());

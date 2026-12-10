@@ -14,6 +14,9 @@
             <div class="alert alert-success" th:if="${param.logout}">
                 Ви успішно вийшли з облікового запису.
             </div>
+            <div class="alert alert-success" th:if="${param.registered}">
+                Обліковий запис створено. Тепер можна увійти.
+            </div>
             <form th:action="@{/login}" method="post">
                 <div class="field">
                     <label for="email">Електронна пошта</label>
@@ -26,6 +29,7 @@
                 </div>
                 <button type="submit" class="btn btn-primary">Увійти</button>
             </form>
+            <p class="small muted">Немає облікового запису? <a th:href="@{/register}">Зареєструватися</a></p>
         </section>
     </main>
 </body>

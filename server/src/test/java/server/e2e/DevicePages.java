@@ -44,9 +44,10 @@ final class DevicePages {
     }
 
     void addCommand(String name, String argsSchema, String role) {
-        page.getByLabel("Назва").fill(name);
-        page.getByLabel("Схема аргументів (JSON)").fill(argsSchema);
-        page.getByLabel("Доступна роль").selectOption(role);
-        page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Додати команду")).click();
+        Locator form = page.locator("form[action$='/commands']");
+        form.getByLabel("Назва").fill(name);
+        form.getByLabel("Схема аргументів (JSON)").fill(argsSchema);
+        form.getByLabel("Доступна роль").selectOption(role);
+        form.getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Додати команду")).click();
     }
 }
