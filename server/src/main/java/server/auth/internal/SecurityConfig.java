@@ -60,7 +60,7 @@ public class SecurityConfig {
 
     @Bean
     @Order(2)
-    @Profile("!prod")
+    @Profile("dev")
     public SecurityFilterChain toolsFilterChain(HttpSecurity http) {
         return http
                 .securityMatcher("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**", "/h2-console/**")
@@ -71,7 +71,7 @@ public class SecurityConfig {
     }
 
     @Bean
-    public AuthenticationManager authenticationManager(AuthenticationConfiguration configuration) throws Exception {
+    public AuthenticationManager authenticationManager(AuthenticationConfiguration configuration) {
         return configuration.getAuthenticationManager();
     }
 }

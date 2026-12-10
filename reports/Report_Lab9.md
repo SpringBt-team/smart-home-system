@@ -15,7 +15,7 @@ Docker дає відтворюваний запуск сервера й бази
 - [`Dockerfile`](../Dockerfile): багатостадійна збірка JAR модуля `server`, образ на Java 25 JRE, запуск від непривілейованого користувача `10001`.
 - [`docker-compose.yml`](../docker-compose.yml): сервіси `db` і `server`, healthcheck бази, постійні томи, порт лише на `127.0.0.1:8080`. Пароль БД і `JWT_SECRET` обов'язкові.
 - [`.env.example`](../.env.example): шаблон `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `JWT_SECRET`. Локальний `.env` і токен Ngrok не потрапляють у репозиторій та архів.
-- [`application-prod.properties`](../server/src/main/resources/application-prod.properties): graceful shutdown, довірені заголовки проксі, secure/HttpOnly/SameSite cookie; `security.jwt.secret=${JWT_SECRET}` без запасного значення; вимкнені H2-консоль, OpenAPI і Swagger UI. Ланцюжок `toolsFilterChain` і лог прикладу хешу пароля в prod не створюються (`@Profile("!prod")`).
+- [`application-prod.properties`](../server/src/main/resources/application-prod.properties): graceful shutdown, довірені заголовки проксі, secure/HttpOnly/SameSite cookie; `security.jwt.secret=${JWT_SECRET}` без запасного значення; вимкнені H2-консоль, OpenAPI і Swagger UI. Ланцюжок `toolsFilterChain` і лог прикладу хешу пароля в prod не створюються (`@Profile("dev")`).
 
 Запуск: створити `.env` за `.env.example`, виконати `docker compose up -d --build`, потім `ngrok http 8080`.
 
