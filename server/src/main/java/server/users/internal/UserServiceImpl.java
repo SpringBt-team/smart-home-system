@@ -32,7 +32,6 @@ class UserServiceImpl implements UserService {
             throw new EmailAlreadyRegisteredException(email);
         }
 
-        // Hibernate сам згенерує UUID завдяки @GeneratedValue
         User user = new User(email, passwordEncoder.encode(rawPassword), name, Instant.now());
 
         User saved = userRepository.save(user);

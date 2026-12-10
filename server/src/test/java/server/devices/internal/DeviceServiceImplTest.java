@@ -215,7 +215,6 @@ class DeviceServiceImplTest {
 				new DeviceAccess(kettle, user, AccessRole.GUEST, other, NOW),
 				new DeviceAccess(othersLamp, other, AccessRole.OWNER, other, NOW)));
 
-		// A separate UUID object with the same value, like the id that arrives with a request.
 		List<UserDevice> result = deviceService.findAllForUser(UUID.fromString(userId.toString()));
 
 		assertEquals(List.of(
