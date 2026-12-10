@@ -14,6 +14,7 @@ import server.openapi.NotFoundResponse;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -81,14 +82,16 @@ class DeviceAccessController {
     @Operation(summary = "Переглянути доступи пристрою", description = "Повертає всіх користувачів, які мають доступ до пристрою, з їхніми ролями.")
     @ApiResponse(responseCode = "200", description = "Список доступів")
     @NotFoundResponse
+    @PreAuthorize("@deviceAccessChecker.hasAccess(#id, authentication)")
     @GetMapping("/devices/{id}/accesses")
     ResponseEntity<List<DeviceAccessResponse>> findByDevice(
             @Parameter(description = "Ідентифікатор пристрою", example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable UUID id) {
         return ResponseEntity.ok(accessService.findByDevice(id));
     }
 
-    @Operation(summary = "Переглянути пристрої користувача", description = "Повертає доступи користувача разом з пристроями, до яких він має доступ.")
+    @Operation(summary = "Переглянути пристрої користувача", description = "Повертає доступи користувача разом з пристроями, до яких він має доступ; доступний лише самому користувачу.")
     @ApiResponse(responseCode = "200", description = "Список доступів користувача")
+    @PreAuthorize("authentication.principal.id == #userId")
     @GetMapping("/users/{userId}/devices")
     ResponseEntity<List<DeviceAccessResponse>> findByUser(
             @Parameter(description = "Ідентифікатор користувача", example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable UUID userId) {

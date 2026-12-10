@@ -26,6 +26,14 @@
             },
             "event": [
                 {
+                    "listen": "prerequest",
+                    "script": {
+                        "exec": [
+                            "pm.environment.set(\"email\", \"user-\" + Date.now() + \"@example.com\");"
+                        ]
+                    }
+                },
+                {
                     "listen": "test",
                     "script": {
                         "exec": [
@@ -132,7 +140,7 @@
                     "listen": "test",
                     "script": {
                         "exec": [
-                            "pm.test(\"Статус 202\", () => { pm.response.to.have.status(202); });",
+                            "pm.test(\"Статус 200\", () => { pm.response.to.have.status(200); });",
                             "pm.test(\"Статус виконання SUCCESS\", () => { pm.expect(pm.response.json().status).to.eql(\"SUCCESS\"); });",
                             "pm.environment.set(\"executionId\", pm.response.json().id);"
                         ]
@@ -159,9 +167,9 @@
             ]
         },
         {
-            "name": "Delete user",
+            "name": "Get own profile",
             "request": {
-                "method": "DELETE",
+                "method": "GET",
                 "url": "{{baseUrl}}/users/{{userId}}"
             },
             "event": [
@@ -169,7 +177,8 @@
                     "listen": "test",
                     "script": {
                         "exec": [
-                            "pm.test(\"Статус 204\", () => { pm.response.to.have.status(204); });"
+                            "pm.test(\"Статус 200\", () => { pm.response.to.have.status(200); });",
+                            "pm.test(\"Email збігається\", () => { pm.expect(pm.response.json().email).to.eql(pm.environment.get(\"email\")); });"
                         ]
                     }
                 }

@@ -122,7 +122,7 @@ class DeviceCrudTest {
     }
 
     @Test
-    void unknownDeviceReadsAreNotFoundAndOwnerOnlyWritesAreForbiddenWithoutChangingRowCounts() throws Exception {
+    void unknownDeviceReadsAndOwnerOnlyWritesAreForbiddenWithoutChangingRowCounts() throws Exception {
         String token = bearerToken();
         UUID unknownId = UUID.randomUUID();
         int initialDeviceCount = deviceCount();
@@ -130,7 +130,7 @@ class DeviceCrudTest {
 
         mockMvc.perform(get("/api/devices/{id}", unknownId)
                         .header(HttpHeaders.AUTHORIZATION, token))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isForbidden());
         assertRowCounts(initialDeviceCount, initialAccessCount);
 
         mockMvc.perform(put("/api/devices/{id}", unknownId)

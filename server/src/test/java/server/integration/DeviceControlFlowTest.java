@@ -152,9 +152,9 @@ class DeviceControlFlowTest {
         mockMvc.perform(executionRequest(strangerToken, deviceId, ownerCommandId)).andExpect(status().isForbidden());
         assertThat(count("select count(*) from command_executions where device_id = ?", deviceId)).isZero();
 
-        mockMvc.perform(executionRequest(guestToken, deviceId, guestCommandId)).andExpect(status().isAccepted());
-        mockMvc.perform(executionRequest(ownerToken, deviceId, ownerCommandId)).andExpect(status().isAccepted());
-        mockMvc.perform(executionRequest(ownerToken, deviceId, guestCommandId)).andExpect(status().isAccepted());
+        mockMvc.perform(executionRequest(guestToken, deviceId, guestCommandId)).andExpect(status().isOk());
+        mockMvc.perform(executionRequest(ownerToken, deviceId, ownerCommandId)).andExpect(status().isOk());
+        mockMvc.perform(executionRequest(ownerToken, deviceId, guestCommandId)).andExpect(status().isOk());
         assertThat(count("select count(*) from command_executions where device_id = ?", deviceId)).isEqualTo(3);
         assertThat(count("select count(*) from command_executions where device_id = ? and executed_by_id = ?",
                 deviceId, userId(SeedData.GUEST_EMAIL))).isEqualTo(1);
@@ -224,6 +224,25 @@ class DeviceControlFlowTest {
         assertThat(count("select count(*) from command where device_id = ?", deviceId)).isEqualTo(2);
     }
 
+    @Test
+    void devicePageShowsReasonOfFailedExecution() throws Exception {
+        UUID deviceId = seedDeviceId();
+        String ownerToken = login(SeedData.OWNER_EMAIL);
+        UUID commandId = createCommand(ownerToken, deviceId, "set_mode", "GUEST");
+
+        mockMvc.perform(post("/api/devices/{id}/commands/{commandId}/executions", deviceId, commandId)
+                        .header(HttpHeaders.AUTHORIZATION, ownerToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"args\":{\"mode\":\"turbo\"}}"))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/devices/{id}", deviceId)
+                        .with(user(userService.getUserByEmail(SeedData.OWNER_EMAIL))))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Причина")))
+                .andExpect(content().string(containsString("Аргумент mode")));
+    }
+
     private UUID createCommand(String token, UUID deviceId, String name, String requiredRole) throws Exception {
         String body = mockMvc.perform(post("/api/devices/{id}/commands", deviceId)
                         .header(HttpHeaders.AUTHORIZATION, token)
@@ -236,7 +255,7 @@ class DeviceControlFlowTest {
     }
 
     private void runTurnOn(String token, UUID deviceId, UUID commandId) throws Exception {
-        mockMvc.perform(executionRequest(token, deviceId, commandId)).andExpect(status().isAccepted());
+        mockMvc.perform(executionRequest(token, deviceId, commandId)).andExpect(status().isOk());
     }
 
     private MockHttpServletRequestBuilder executionRequest(String token, UUID deviceId, UUID commandId) {

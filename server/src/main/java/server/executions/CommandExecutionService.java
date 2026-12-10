@@ -12,7 +12,5 @@ public interface CommandExecutionService {
 
     CommandExecutionResponse findById(UUID deviceId, UUID executionId);
 
-    CommandExecutionResponse changeStatus(UUID deviceId, UUID executionId, ExecutionStatus status);
-
     void delete(UUID deviceId, UUID executionId);
 }

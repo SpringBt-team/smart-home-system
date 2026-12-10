@@ -74,7 +74,7 @@ class CacheQueryCountTest {
                         .header(HttpHeaders.AUTHORIZATION, ownerToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"args\":{}}"))
-                .andExpect(status().isAccepted());
+                .andExpect(status().isOk());
         getJournal(ownerToken, deviceId);
         getJournal(ownerToken, deviceId);
         assertThat(executions(statistics, CacheQueryCountTest::isJournalQuery)).isEqualTo(2);

@@ -13,15 +13,15 @@ import org.springframework.test.web.servlet.MockMvc;
 import server.commands.Command;
 import server.commands.CommandNotFoundException;
 import server.commands.RequiredRole;
+import server.devices.AccessRole;
 import server.devices.Device;
+import server.devices.DeviceService;
 import server.devices.DeviceNotFoundException;
 import server.devices.DeviceType;
 import server.executions.CommandExecution;
 import server.executions.CommandExecutionResponse;
 import server.devices.CommandExecutionNotFoundException;
 import server.executions.CommandExecutionService;
-import server.executions.ExecutionStatus;
-import server.executions.InvalidStateTransitionException;
 import server.users.User;
 import server.users.UserAccount;
 import server.users.UserService;
@@ -30,17 +30,16 @@ import java.security.Principal;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -60,6 +59,9 @@ class CommandExecutionControllerTest {
 
     @MockitoBean
     private UserService userService;
+
+    @MockitoBean
+    private DeviceService deviceService;
 
     private final Principal principal = () -> "olena@example.com";
 
@@ -91,7 +93,7 @@ class CommandExecutionControllerTest {
     }
 
     @Test
-    void executeCommandReturns202WithLocationAndBody() throws Exception {
+    void executeCommandReturns200WithBody() throws Exception {
         when(commandExecutionService.execute(eq(deviceId), eq(commandId), eq(userId), anyMap()))
                 .thenReturn(CommandExecutionResponse.from(execution(Map.of("brightness", 80), user())));
 
@@ -103,8 +105,7 @@ class CommandExecutionControllerTest {
                                   "args": { "brightness": 80 }
                                 }
                                 """))
-                .andExpect(status().isAccepted())
-                .andExpect(header().string("Location", "/api/devices/" + deviceId + "/executions/" + executionId))
+                .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(executionId.toString()))
                 .andExpect(jsonPath("$.deviceId").value(deviceId.toString()))
                 .andExpect(jsonPath("$.commandId").value(commandId.toString()))
@@ -176,10 +177,11 @@ class CommandExecutionControllerTest {
 
     @Test
     void journalReturnsExecutionsOfDevice() throws Exception {
+        when(deviceService.findRole(deviceId, userId)).thenReturn(Optional.of(AccessRole.OWNER));
         when(commandExecutionService.findJournal(deviceId, null))
                 .thenReturn(List.of(CommandExecutionResponse.from(execution(Map.of("brightness", 80), user()))));
 
-        mockMvc.perform(get("/api/devices/{deviceId}/executions", deviceId))
+        mockMvc.perform(get("/api/devices/{deviceId}/executions", deviceId).principal(principal))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].id").value(executionId.toString()))
@@ -188,21 +190,38 @@ class CommandExecutionControllerTest {
     }
 
     @Test
-    void journalFiltersByUser() throws Exception {
-        when(commandExecutionService.findJournal(deviceId, userId)).thenReturn(List.of());
+    void journalFiltersByUserForOwner() throws Exception {
+        UUID otherUserId = UUID.randomUUID();
+        when(deviceService.findRole(deviceId, userId)).thenReturn(Optional.of(AccessRole.OWNER));
+        when(commandExecutionService.findJournal(deviceId, otherUserId)).thenReturn(List.of());
 
-        mockMvc.perform(get("/api/devices/{deviceId}/executions", deviceId).param("userId", userId.toString()))
+        mockMvc.perform(get("/api/devices/{deviceId}/executions", deviceId)
+                        .principal(principal).param("userId", otherUserId.toString()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(0));
+
+        verify(commandExecutionService).findJournal(deviceId, otherUserId);
+    }
+
+    @Test
+    void journalIsLimitedToOwnRecordsForGuest() throws Exception {
+        UUID otherUserId = UUID.randomUUID();
+        when(deviceService.findRole(deviceId, userId)).thenReturn(Optional.of(AccessRole.GUEST));
+        when(commandExecutionService.findJournal(deviceId, userId)).thenReturn(List.of());
+
+        mockMvc.perform(get("/api/devices/{deviceId}/executions", deviceId)
+                        .principal(principal).param("userId", otherUserId.toString()))
+                .andExpect(status().isOk());
 
         verify(commandExecutionService).findJournal(deviceId, userId);
     }
 
     @Test
     void journalReturns404WhenDeviceNotFound() throws Exception {
+        when(deviceService.findRole(deviceId, userId)).thenReturn(Optional.of(AccessRole.OWNER));
         when(commandExecutionService.findJournal(deviceId, null)).thenThrow(new DeviceNotFoundException(deviceId));
 
-        mockMvc.perform(get("/api/devices/{deviceId}/executions", deviceId))
+        mockMvc.perform(get("/api/devices/{deviceId}/executions", deviceId).principal(principal))
                 .andExpect(status().isNotFound());
     }
 
@@ -222,68 +241,6 @@ class CommandExecutionControllerTest {
                 .thenThrow(new CommandExecutionNotFoundException(executionId));
 
         mockMvc.perform(get("/api/devices/{deviceId}/executions/{executionId}", deviceId, executionId))
-                .andExpect(status().isNotFound());
-    }
-
-    @Test
-    void changeStatusReturnsUpdatedExecution() throws Exception {
-        CommandExecution execution = execution(Map.of(), user());
-        execution.transitionTo(ExecutionStatus.RUNNING).transitionTo(ExecutionStatus.TIMEOUT);
-        when(commandExecutionService.changeStatus(deviceId, executionId, ExecutionStatus.TIMEOUT)).thenReturn(CommandExecutionResponse.from(execution));
-
-        mockMvc.perform(patch("/api/devices/{deviceId}/executions/{executionId}", deviceId, executionId)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                { "status": "TIMEOUT" }
-                                """))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value("TIMEOUT"))
-                .andExpect(jsonPath("$.completedAt").exists());
-    }
-
-    @Test
-    void changeStatusReturns422OnForbiddenTransition() throws Exception {
-        when(commandExecutionService.changeStatus(deviceId, executionId, ExecutionStatus.RUNNING))
-                .thenThrow(new InvalidStateTransitionException(ExecutionStatus.SUCCESS, ExecutionStatus.RUNNING));
-
-        mockMvc.perform(patch("/api/devices/{deviceId}/executions/{executionId}", deviceId, executionId)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                { "status": "RUNNING" }
-                                """))
-                .andExpect(status().isUnprocessableContent());
-    }
-
-    @Test
-    void changeStatusReturns400WhenStatusIsMissing() throws Exception {
-        mockMvc.perform(patch("/api/devices/{deviceId}/executions/{executionId}", deviceId, executionId)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{}"))
-                .andExpect(status().isBadRequest());
-
-        verifyNoInteractions(commandExecutionService);
-    }
-
-    @Test
-    void changeStatusReturns400WhenStatusIsUnknown() throws Exception {
-        mockMvc.perform(patch("/api/devices/{deviceId}/executions/{executionId}", deviceId, executionId)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                { "status": "DONE" }
-                                """))
-                .andExpect(status().isBadRequest());
-    }
-
-    @Test
-    void changeStatusReturns404WhenExecutionNotFound() throws Exception {
-        when(commandExecutionService.changeStatus(deviceId, executionId, ExecutionStatus.TIMEOUT))
-                .thenThrow(new CommandExecutionNotFoundException(executionId));
-
-        mockMvc.perform(patch("/api/devices/{deviceId}/executions/{executionId}", deviceId, executionId)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                { "status": "TIMEOUT" }
-                                """))
                 .andExpect(status().isNotFound());
     }
 

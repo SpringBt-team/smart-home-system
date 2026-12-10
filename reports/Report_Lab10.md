@@ -37,7 +37,6 @@ REST-контролер
 | `UPDATE_COMMAND` | `CommandServiceImpl.update` |
 | `DELETE_COMMAND` | `CommandServiceImpl.delete` |
 | `EXECUTE_COMMAND` | `CommandExecutionServiceImpl.execute` |
-| `CHANGE_EXECUTION_STATUS` | `CommandExecutionServiceImpl.changeStatus` |
 | `DELETE_EXECUTION` | `CommandExecutionServiceImpl.delete` |
 
 Запити читання не мають `@AuditAction`. Також не аудитуються помилки валідації `@Valid`, що виникають у контролері до виклику сервісу, та `AuthService.login`, оскільки результат входу містить JWT.

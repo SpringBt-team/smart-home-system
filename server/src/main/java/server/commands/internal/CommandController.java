@@ -13,13 +13,18 @@ import server.openapi.ConflictResponse;
 import server.openapi.NotFoundResponse;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import server.commands.CommandResponse;
 import server.commands.CommandService;
 import server.commands.RequiredRole;
+import server.devices.AccessRole;
+import server.devices.DeviceService;
+import server.users.UserService;
 
 import server.ApiPaths;
 import java.net.URI;
+import java.security.Principal;
 import java.util.List;
 import java.util.UUID;
 
@@ -28,8 +33,13 @@ import java.util.UUID;
 @RequestMapping("/devices/{deviceId}/commands")
 public class CommandController {
     private final CommandService commandService;
-    CommandController(CommandService commandService) {
+    private final DeviceService deviceService;
+    private final UserService userService;
+
+    CommandController(CommandService commandService, DeviceService deviceService, UserService userService) {
         this.commandService = commandService;
+        this.deviceService = deviceService;
+        this.userService = userService;
     }
     @AuditedEndpoint
     @CachedEndpoint
@@ -52,15 +62,21 @@ public class CommandController {
 
     @MonitoredEndpoint
     @CachedEndpoint
-    @Operation(summary = "Отримати команди пристрою", description = "Повертає команди пристрою, відсортовані за назвою; параметр requiredRole фільтрує за роллю.")
+    @Operation(summary = "Отримати команди пристрою", description = "Повертає команди пристрою, відсортовані за назвою; параметр requiredRole фільтрує за роллю, а гість бачить лише команди для GUEST.")
     @ApiResponse(responseCode = "200", description = "Список команд")
     @BadRequestResponse
     @NotFoundResponse
+    @PreAuthorize("@deviceAccessChecker.hasAccess(#deviceId, authentication)")
     @GetMapping
     List<CommandResponse> get(
             @Parameter(description = "Ідентифікатор пристрою", example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable UUID deviceId,
+            Principal principal,
             @Parameter(description = "Роль, якій доступна команда: OWNER або GUEST; без неї повертаються всі команди", example = "GUEST") @RequestParam(required = false) RequiredRole requiredRole) {
-        return commandService.findAllByDevice(deviceId, requiredRole);
+        UUID userId = userService.findByEmail(principal.getName()).id();
+        boolean isOwner = deviceService.findRole(deviceId, userId)
+                .filter(role -> role == AccessRole.OWNER)
+                .isPresent();
+        return commandService.findAllByDevice(deviceId, isOwner ? requiredRole : RequiredRole.GUEST);
     }
 
     @AuditedEndpoint

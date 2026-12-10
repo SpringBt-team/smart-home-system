@@ -52,7 +52,7 @@ class OpenApiTagsTest {
                 .andExpect(jsonPath("$.paths['/api/devices'].get.tags")
                         .value(hasItems(ApiTags.MONITORING, ApiTags.CACHING)))
                 .andExpect(jsonPath("$.paths['/api/devices'].get.tags").value(not(hasItem(ApiTags.AUDIT))))
-                .andExpect(jsonPath("$.paths['/api/users'].get.tags").value(not(hasItem(ApiTags.AUDIT))));
+                .andExpect(jsonPath("$.paths['/api/users/{id}'].get.tags").value(not(hasItem(ApiTags.AUDIT))));
     }
 
     @Test

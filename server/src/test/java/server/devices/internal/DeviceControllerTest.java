@@ -14,7 +14,9 @@ import server.devices.Device;
 import server.devices.DeviceNotFoundException;
 import server.devices.DeviceResponse;
 import server.devices.DeviceService;
+import server.devices.DeviceSummary;
 import server.devices.DeviceType;
+import server.devices.UserDevice;
 import server.users.User;
 import server.users.UserAccount;
 import server.users.UserService;
@@ -157,9 +159,14 @@ class DeviceControllerTest {
     void findAllReturnsDevices() throws Exception {
         Device lamp = device(UUID.randomUUID(), "Лампа", DeviceType.LAMP);
         Device kettle = device(UUID.randomUUID(), "Чайник", DeviceType.KETTLE);
-        when(deviceService.findAll(null)).thenReturn(List.of(DeviceResponse.from(lamp), DeviceResponse.from(kettle)));
+        Device foreign = device(UUID.randomUUID(), "Чужа лампа", DeviceType.LAMP);
+        when(deviceService.findAll(null)).thenReturn(List.of(
+                DeviceResponse.from(lamp), DeviceResponse.from(kettle), DeviceResponse.from(foreign)));
+        when(deviceService.findAllForUser(currentUserId)).thenReturn(List.of(
+                new UserDevice(DeviceSummary.from(lamp), AccessRole.OWNER),
+                new UserDevice(DeviceSummary.from(kettle), AccessRole.GUEST)));
 
-        mockMvc.perform(get("/api/devices"))
+        mockMvc.perform(get("/api/devices").principal(principal))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(2))
                 .andExpect(jsonPath("$[0].name").value("Лампа"))
@@ -170,8 +177,10 @@ class DeviceControllerTest {
     void findAllFiltersByType() throws Exception {
         Device lamp = device(UUID.randomUUID(), "Лампа", DeviceType.LAMP);
         when(deviceService.findAll(DeviceType.LAMP)).thenReturn(List.of(DeviceResponse.from(lamp)));
+        when(deviceService.findAllForUser(currentUserId)).thenReturn(List.of(
+                new UserDevice(DeviceSummary.from(lamp), AccessRole.OWNER)));
 
-        mockMvc.perform(get("/api/devices").param("type", "LAMP"))
+        mockMvc.perform(get("/api/devices").principal(principal).param("type", "LAMP"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].type").value("LAMP"));

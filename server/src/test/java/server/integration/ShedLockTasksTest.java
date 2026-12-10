@@ -171,7 +171,7 @@ class ShedLockTasksTest {
                         .header(HttpHeaders.AUTHORIZATION, token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"args\":{}}"))
-                .andExpect(status().isAccepted())
+                .andExpect(status().isOk())
                 .andReturn();
         return UUID.fromString(JsonPath.read(result.getResponse().getContentAsString(), "$.id"));
     }

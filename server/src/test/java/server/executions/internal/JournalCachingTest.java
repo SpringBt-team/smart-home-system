@@ -18,7 +18,6 @@ import server.devices.DeviceType;
 import server.executions.CommandExecution;
 import server.executions.CommandExecutionRepository;
 import server.executions.CommandExecutionService;
-import server.executions.ExecutionStatus;
 import server.users.UserService;
 
 import java.time.Instant;
@@ -97,17 +96,6 @@ class JournalCachingTest {
         verify(commandExecutionRepository, times(1)).findJournalByDeviceId(device.getId());
         verify(commandExecutionRepository, times(1))
                 .findByDeviceIdAndExecutedByIdOrderByRequestedAtDesc(device.getId(), USER_ID);
-    }
-
-    @Test
-    void changeStatusEvictsJournal() {
-        executionService.findJournal(device.getId(), null);
-        clearInvocations(commandExecutionRepository);
-
-        executionService.changeStatus(device.getId(), executionId, ExecutionStatus.RUNNING);
-        executionService.findJournal(device.getId(), null);
-
-        verify(commandExecutionRepository, times(1)).findJournalByDeviceId(device.getId());
     }
 
     @Test

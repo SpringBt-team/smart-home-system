@@ -25,7 +25,6 @@ import server.executions.CommandExecutionRepository;
 import server.executions.CommandExecutionStrategy;
 import server.executions.ExecutionOutcome;
 import server.executions.ExecutionStatus;
-import server.executions.InvalidStateTransitionException;
 import server.executions.UnsupportedCommandException;
 import server.users.User;
 import server.users.UserNotFoundException;
@@ -126,6 +125,7 @@ class CommandExecutionServiceImplTest {
                 .execute(deviceId, commandId, userId, args);
 
         assertEquals(ExecutionStatus.SUCCESS.name(), execution.status());
+        assertEquals("OK", execution.message());
         assertNotNull(execution.id());
         assertNotNull(execution.completedAt());
         assertEquals(commandId, execution.commandId());
@@ -184,6 +184,7 @@ class CommandExecutionServiceImplTest {
                 .execute(deviceId, commandId, userId, args);
 
         assertEquals(ExecutionStatus.FAILED.name(), execution.status());
+        assertEquals("Device rejected the command", execution.message());
         verify(eventPublisher).publishEvent(new CommandExecutedEvent(execution.id(), ExecutionStatus.FAILED));
     }
 
@@ -272,36 +273,6 @@ class CommandExecutionServiceImplTest {
 
         CommandExecutionServiceImpl subject = service();
         assertThrows(CommandExecutionNotFoundException.class, () -> subject.findById(deviceId, executionId));
-    }
-
-    @Test
-    void changeStatusAppliesAllowedTransition() {
-        CommandExecution execution = storedExecution(ExecutionStatus.RUNNING);
-        when(commandExecutionRepository.findByIdAndDeviceId(executionId, deviceId)).thenReturn(Optional.of(execution));
-
-        CommandExecutionResponse updated = service().changeStatus(deviceId, executionId, ExecutionStatus.TIMEOUT);
-
-        assertEquals(ExecutionStatus.TIMEOUT.name(), updated.status());
-        assertNotNull(updated.completedAt());
-        assertEquals(ExecutionStatus.TIMEOUT, execution.getStatus());
-    }
-
-    @Test
-    void changeStatusRejectsForbiddenTransition() {
-        CommandExecution execution = storedExecution(ExecutionStatus.SUCCESS);
-        when(commandExecutionRepository.findByIdAndDeviceId(executionId, deviceId)).thenReturn(Optional.of(execution));
-
-        CommandExecutionServiceImpl subject = service();
-        assertThrows(InvalidStateTransitionException.class, () -> subject.changeStatus(deviceId, executionId, ExecutionStatus.RUNNING));
-        assertEquals(ExecutionStatus.SUCCESS, execution.getStatus());
-    }
-
-    @Test
-    void changeStatusThrowsWhenExecutionNotFound() {
-        when(commandExecutionRepository.findByIdAndDeviceId(executionId, deviceId)).thenReturn(Optional.empty());
-
-        CommandExecutionServiceImpl subject = service();
-        assertThrows(CommandExecutionNotFoundException.class, () -> subject.changeStatus(deviceId, executionId, ExecutionStatus.TIMEOUT));
     }
 
     @Test

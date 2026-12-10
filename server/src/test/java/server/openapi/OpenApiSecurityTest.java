@@ -28,9 +28,17 @@ class OpenApiSecurityTest {
     void protectedOperationsShouldRequireBearerAndPublicOnesShouldNot() throws Exception {
         mockMvc.perform(get("/v3/api-docs"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.paths['/api/users'].get.security[0].bearerAuth").isArray())
+                .andExpect(jsonPath("$.paths['/api/users/{id}'].get.security[0].bearerAuth").isArray())
                 .andExpect(jsonPath("$.paths['/api/login'].post.security").doesNotExist())
                 .andExpect(jsonPath("$.paths['/api/users'].post.security").doesNotExist());
+    }
+
+    @Test
+    void adminUserManagementShouldBeDocumentedFromActuator() throws Exception {
+        mockMvc.perform(get("/v3/api-docs"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.paths['/actuator/users/{id}'].delete").exists())
+                .andExpect(jsonPath("$.paths['/actuator/users/{id}'].post").exists());
     }
 
     @Test
