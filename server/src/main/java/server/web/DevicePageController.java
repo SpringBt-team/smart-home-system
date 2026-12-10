@@ -85,7 +85,7 @@ class DevicePageController {
 
     private JournalRow journalRow(CommandExecutionResponse execution) {
         return new JournalRow(execution.commandName(), execution.executedByEmail(), execution.requestedAt(),
-                objectMapper.writeValueAsString(execution.args()), execution.status());
+                objectMapper.writeValueAsString(execution.args()), execution.status(), execution.message());
     }
 
     private List<AccessRow> accessRows(UUID deviceId) {

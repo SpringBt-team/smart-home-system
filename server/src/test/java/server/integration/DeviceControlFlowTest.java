@@ -224,6 +224,25 @@ class DeviceControlFlowTest {
         assertThat(count("select count(*) from command where device_id = ?", deviceId)).isEqualTo(2);
     }
 
+    @Test
+    void devicePageShowsReasonOfFailedExecution() throws Exception {
+        UUID deviceId = seedDeviceId();
+        String ownerToken = login(SeedData.OWNER_EMAIL);
+        UUID commandId = createCommand(ownerToken, deviceId, "set_mode", "GUEST");
+
+        mockMvc.perform(post("/api/devices/{id}/commands/{commandId}/executions", deviceId, commandId)
+                        .header(HttpHeaders.AUTHORIZATION, ownerToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"args\":{\"mode\":\"turbo\"}}"))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/devices/{id}", deviceId)
+                        .with(user(userService.getUserByEmail(SeedData.OWNER_EMAIL))))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Причина")))
+                .andExpect(content().string(containsString("Аргумент mode")));
+    }
+
     private UUID createCommand(String token, UUID deviceId, String name, String requiredRole) throws Exception {
         String body = mockMvc.perform(post("/api/devices/{id}/commands", deviceId)
                         .header(HttpHeaders.AUTHORIZATION, token)

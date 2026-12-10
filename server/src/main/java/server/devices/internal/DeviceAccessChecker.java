@@ -18,4 +18,11 @@ public class DeviceAccessChecker {
         }
         return accessRepository.existsByDeviceIdAndUserIdAndRole(deviceId, user.getId(), AccessRole.OWNER);
     }
+
+    public boolean hasAccess(UUID deviceId, Authentication authentication) {
+        if (authentication == null || !(authentication.getPrincipal() instanceof User user)) {
+            return false;
+        }
+        return accessRepository.existsByDeviceIdAndUserId(deviceId, user.getId());
+    }
 }

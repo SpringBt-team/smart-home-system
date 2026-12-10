@@ -3,21 +3,23 @@ package server.integration;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import server.support.IntegrationTest;
 import server.support.SeedData;
 
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -30,9 +32,11 @@ class UserCrudTest {
     @Autowired
     private JdbcClient jdbc;
 
+    @Value("${actuator.admin.password}")
+    private String adminPassword;
+
     @Test
-    void crudShouldPersistEachOperationAndHashPassword() throws Exception {
-        String token = bearerToken(SeedData.OWNER_EMAIL);
+    void adminCrudShouldPersistEachOperationAndHashPassword() throws Exception {
         String email = "crud-user@example.com";
         String password = "Passw0rd456";
         String createBody = mockMvc.perform(post("/api/users")
@@ -49,24 +53,18 @@ class UserCrudTest {
                 .param(userId).query(String.class).single();
         assertThat(passwordHash).isNotEqualTo(password).isNotBlank();
 
-        mockMvc.perform(get("/api/users/{id}", userId)
-                        .header(HttpHeaders.AUTHORIZATION, token))
+        mockMvc.perform(get("/actuator/users/{id}", userId).with(admin()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.email").value(email))
                 .andExpect(jsonPath("$.name").value("CRUD User"));
-        assertThat(jdbc.sql("select count(*) from users where id = ? and email = ? and name = ?")
-                .param(userId).param(email).param("CRUD User").query(Integer.class).single()).isEqualTo(1);
 
-        mockMvc.perform(get("/api/users").queryParam("query", "crud-user@example.com")
-                        .header(HttpHeaders.AUTHORIZATION, token))
+        mockMvc.perform(get("/actuator/users").queryParam("query", email).with(admin()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].id").value(userId.toString()))
                 .andExpect(jsonPath("$[0].email").value(email));
-        assertThat(jdbc.sql("select count(*) from users where id = ? and email = ?")
-                .param(userId).param(email).query(Integer.class).single()).isEqualTo(1);
 
-        mockMvc.perform(put("/api/users/{id}", userId)
-                        .header(HttpHeaders.AUTHORIZATION, token)
+        mockMvc.perform(post("/actuator/users/{id}", userId)
+                        .with(admin())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"Renamed CRUD User\"}"))
                 .andExpect(status().isOk())
@@ -74,11 +72,42 @@ class UserCrudTest {
         assertThat(jdbc.sql("select count(*) from users where id = ? and name = ?")
                 .param(userId).param("Renamed CRUD User").query(Integer.class).single()).isEqualTo(1);
 
-        mockMvc.perform(delete("/api/users/{id}", userId)
-                        .header(HttpHeaders.AUTHORIZATION, token))
+        mockMvc.perform(delete("/actuator/users/{id}", userId).with(admin()))
                 .andExpect(status().isNoContent());
         assertThat(jdbc.sql("select count(*) from users where id = ?")
                 .param(userId).query(Integer.class).single()).isZero();
+    }
+
+    @Test
+    void usersEndpointShouldRejectEveryoneExceptAdmin() throws Exception {
+        UUID ownerId = jdbc.sql("select id from users where email = ?")
+                .param(SeedData.OWNER_EMAIL).query(UUID.class).single();
+        int initialCount = userCount();
+
+        mockMvc.perform(get("/actuator/users")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/actuator/users").with(httpBasic(SeedData.OWNER_EMAIL, SeedData.PASSWORD)))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/actuator/users").header(HttpHeaders.AUTHORIZATION, bearerToken(SeedData.OWNER_EMAIL)))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(delete("/actuator/users/{id}", ownerId)
+                        .header(HttpHeaders.AUTHORIZATION, bearerToken(SeedData.OWNER_EMAIL)))
+                .andExpect(status().isUnauthorized());
+
+        assertThat(userCount()).isEqualTo(initialCount);
+    }
+
+    @Test
+    void renameShouldRejectBlankName() throws Exception {
+        UUID ownerId = jdbc.sql("select id from users where email = ?")
+                .param(SeedData.OWNER_EMAIL).query(UUID.class).single();
+
+        mockMvc.perform(post("/actuator/users/{id}", ownerId)
+                        .with(admin())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"  \"}"))
+                .andExpect(status().isBadRequest());
+        assertThat(jdbc.sql("select name from users where id = ?").param(ownerId).query(String.class).single())
+                .isNotBlank();
     }
 
     @Test
@@ -106,24 +135,21 @@ class UserCrudTest {
 
     @Test
     void unknownUserOperationsShouldReturnNotFoundWithoutChangingUserCount() throws Exception {
-        String token = bearerToken(SeedData.OWNER_EMAIL);
         UUID unknownId = UUID.randomUUID();
         int initialCount = userCount();
 
-        mockMvc.perform(get("/api/users/{id}", unknownId)
-                        .header(HttpHeaders.AUTHORIZATION, token))
+        mockMvc.perform(get("/actuator/users/{id}", unknownId).with(admin()))
                 .andExpect(status().isNotFound());
         assertThat(userCount()).isEqualTo(initialCount);
 
-        mockMvc.perform(put("/api/users/{id}", unknownId)
-                        .header(HttpHeaders.AUTHORIZATION, token)
+        mockMvc.perform(post("/actuator/users/{id}", unknownId)
+                        .with(admin())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"Unknown User\"}"))
                 .andExpect(status().isNotFound());
         assertThat(userCount()).isEqualTo(initialCount);
 
-        mockMvc.perform(delete("/api/users/{id}", unknownId)
-                        .header(HttpHeaders.AUTHORIZATION, token))
+        mockMvc.perform(delete("/actuator/users/{id}", unknownId).with(admin()))
                 .andExpect(status().isNotFound());
         assertThat(userCount()).isEqualTo(initialCount);
     }
@@ -135,6 +161,10 @@ class UserCrudTest {
                 .andExpect(status().isOk())
                 .andReturn();
         return "Bearer " + JsonPath.read(result.getResponse().getContentAsString(), "$.accessToken");
+    }
+
+    private RequestPostProcessor admin() {
+        return httpBasic("admin", adminPassword);
     }
 
     private int userCount() {

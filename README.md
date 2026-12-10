@@ -143,6 +143,7 @@
 | `status` | `enum{PENDING, RUNNING, SUCCESS, FAILED}` | `PENDING` — створено; `RUNNING` — передано пристрою; `SUCCESS` / `FAILED` — результат. Виконання синхронне, тож у базі зберігаються лише `SUCCESS` і `FAILED` |
 | `requestedAt` | `timestamp` | |
 | `completedAt` | `timestamp` | `null`, поки `status` у `PENDING` або `RUNNING` |
+| `message` | `varchar(500)` | відповідь пристрою або причина відмови (наприклад, «Аргумент mode має бути одним із…»); у журналі на сторінці пристрою показується для `FAILED` |
 
 ### Модель переходів `CommandExecution.status`
 
@@ -181,8 +182,9 @@
 | `GET /actuator/metrics` | `ADMIN` (HTTP Basic) | перелік метрик і значення за іменем |
 | `GET`/`POST /actuator/loggers/{logger}` | `ADMIN` (HTTP Basic) | перегляд і зміна рівня логування без перезапуску |
 | `POST /actuator/executionexport` | `ADMIN` (HTTP Basic) | запуск Spring Batch-експорту журналу виконань у CSV (розділ нижче) |
+| `GET /actuator/users[?query=]`, `GET`/`POST`/`DELETE /actuator/users/{id}` | `ADMIN` (HTTP Basic) | адміністрування користувачів: пошук, перегляд, зміна імені (`{"name":"..."}`), видалення; у публічному REST API лишилася лише реєстрація `POST /api/users` і перегляд власного профілю |
 
-Решта endpoint не відкрита. Пароль адміністратора задає змінна `ACTUATOR_ADMIN_PASSWORD` (у профілі `dev` має типове значення).
+Actuator-ендпоінти `users`, `executionexport`, `loggers` і `metrics` показуються також у Swagger UI (`springdoc.show-actuator=true`; у `prod` Swagger вимкнено). Решта endpoint не відкрита. Пароль адміністратора задає змінна `ACTUATOR_ADMIN_PASSWORD` (у профілі `dev` має типове значення).
 
 ```powershell
 curl.exe http://localhost:8080/actuator/info
@@ -248,7 +250,7 @@ curl.exe -u admin:<ACTUATOR_ADMIN_PASSWORD> -X POST -H "Content-Type: applicatio
 Сторінка входу доступна за `GET /login`; її view реєструється у `server.web.WebMvcConfiguration`. Реєстрація нового користувача: `GET /register` і `POST /register` (`RegistrationController`, форма `RegisterForm` із тими самими правилами, що й `POST /api/users`); після успіху відбувається перенаправлення на `/login?registered`.
 Деталі пристрою доступні за `GET /devices/{id}`: власник бачить усі команди, форми їх додавання, зміни й видалення, перейменування та видалення пристрою, керування доступами; гість бачить лише команди для `GUEST` і журнал власних виконань. Усі зміни виконуються через `POST` із перевіркою прав на рівні сервісу та перенаправленням після запиту (шаблон Post-Redirect-Get), повідомлення про результат передаються flash-атрибутами `successMessage` і `errorMessage`.
 
-Відповіді при зверненні до чужого або неіснуючого пристрою. Операції лише для власника (команди, доступи, перейменування та видалення пристрою) перевіряються `@PreAuthorize("@deviceAccessChecker.isOwner(...)")` і для чужого та для неіснуючого пристрою повертають однакове `403`, тому існування пристрою не розкривається. Веб-сторінка `GET /devices/{id}` для користувача без доступу повертає `404`. Відомий виняток: REST `GET /api/devices`, `GET /api/devices/{id}` і `GET /api/devices/{id}/accesses` не фільтруються за користувачем.
+Відповіді при зверненні до чужого або неіснуючого пристрою. Операції лише для власника (команди, доступи, перейменування та видалення пристрою) перевіряються `@PreAuthorize("@deviceAccessChecker.isOwner(...)")` і для чужого та для неіснуючого пристрою повертають однакове `403`, тому існування пристрою не розкривається. Веб-сторінка `GET /devices/{id}` для користувача без доступу повертає `404`. Читання через REST (`GET /api/devices/{id}`, `/accesses`, `/commands`, `/executions`) перевіряється `@PreAuthorize("@deviceAccessChecker.hasAccess(...)")` і для користувача без доступу дає `403`; `GET /api/devices` повертає лише пристрої поточного користувача. Гість у списку команд бачить лише команди для `GUEST` (параметр `requiredRole` для нього ігнорується). Гість у журналі бачить лише власні записи (параметр `userId` для нього ігнорується), а видалити запис журналу може лише власник. `GET /api/users/{id}` і `GET /api/users/{userId}/devices` доступні лише самому користувачу.
 
 Нова сторінка (`templates/<розділ>/<назва>.html`):
 

@@ -12,6 +12,7 @@ import server.openapi.NotFoundResponse;
 
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -30,7 +31,9 @@ import server.users.UserService;
 import java.net.URI;
 import java.security.Principal;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @RestController
 @Tag(name = "Пристрої", description = "Керування розумними пристроями: створення, пошук, перейменування, видалення")
@@ -63,13 +66,20 @@ class DeviceController {
 
     @MonitoredEndpoint
     @CachedEndpoint
-    @Operation(summary = "Отримати список пристроїв", description = "Повертає всі пристрої разом із доступами; параметр type фільтрує за типом.")
+    @Operation(summary = "Отримати список пристроїв", description = "Повертає пристрої, до яких користувач має доступ, разом із доступами; параметр type фільтрує за типом.")
     @ApiResponse(responseCode = "200", description = "Список пристроїв")
     @BadRequestResponse
     @GetMapping
     List<DeviceResponse> findAll(
+            Principal principal,
             @Parameter(description = "Тип пристрою для фільтрації: LAMP, KETTLE, AC, COFFEE_MACHINE або BLINDS; без нього повертаються всі", example = "LAMP") @RequestParam(required = false) DeviceType type) {
-        return deviceService.findAll(type);
+        Set<UUID> accessibleIds = deviceService.findAllForUser(userService.findByEmail(principal.getName()).id())
+                .stream()
+                .map(userDevice -> userDevice.device().id())
+                .collect(Collectors.toSet());
+        return deviceService.findAll(type).stream()
+                .filter(device -> accessibleIds.contains(device.id()))
+                .toList();
     }
 
     @MonitoredEndpoint
@@ -78,6 +88,7 @@ class DeviceController {
     @ApiResponse(responseCode = "200", description = "Пристрій знайдено")
     @BadRequestResponse
     @NotFoundResponse
+    @PreAuthorize("@deviceAccessChecker.hasAccess(#id, authentication)")
     @GetMapping("/{id}")
     DeviceResponse getById(
             @Parameter(description = "Ідентифікатор пристрою", example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable UUID id) {

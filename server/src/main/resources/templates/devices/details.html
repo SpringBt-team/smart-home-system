@@ -94,6 +94,9 @@
                         <div class="small muted">
                             Аргументи: <code th:text="${entry.args()}">{}</code>
                         </div>
+                        <div class="small muted" th:if="${entry.status() == 'FAILED' and entry.message() != null}">
+                            Причина: <span th:text="${entry.message()}">Аргумент mode має бути одним із</span>
+                        </div>
                     </div>
                     <span class="badge"
                           th:classappend="${entry.status() == 'SUCCESS'} ? 'badge-success' : (${entry.status() == 'FAILED'} ? 'badge-failed' : 'badge-pending')"

@@ -5,6 +5,7 @@ import com.springbt.smarthome.common.metrics.Monitored;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.slf4j.Logger;
@@ -85,8 +86,7 @@ class CommandExecutionServiceImpl implements CommandExecutionService {
         execution = commandExecutionRepository.save(execution.transitionTo(ExecutionStatus.RUNNING));
 
         ExecutionOutcome outcome = strategy.execute(deviceId, command, args);
-        execution = commandExecutionRepository.save(
-                execution.transitionTo(outcome.isSuccess() ? ExecutionStatus.SUCCESS : ExecutionStatus.FAILED));
+        execution = commandExecutionRepository.save(execution.finish(outcome));
 
         eventPublisher.publishEvent(new CommandExecutedEvent(execution.getId(), execution.getStatus()));
 
@@ -113,6 +113,7 @@ class CommandExecutionServiceImpl implements CommandExecutionService {
 
     @Override
     @Transactional
+    @PreAuthorize("@deviceAccessChecker.isOwner(#deviceId, authentication)")
     @AuditAction(action = "DELETE_EXECUTION")
     @CacheEvict(value = DEVICE_JOURNALS, allEntries = true)
     public void delete(UUID deviceId, UUID executionId) {

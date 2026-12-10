@@ -34,6 +34,9 @@ public record CommandExecutionResponse(
         @Schema(description = "Статус виконання: PENDING, RUNNING, SUCCESS або FAILED", example = "SUCCESS")
         String status,
 
+        @Schema(description = "Повідомлення пристрою або причина відмови; порожнє для записів, створених до появи цього поля", example = "Команду turn_on виконано на пристрої 3fa85f64-5717-4562-b3fc-2c963f66afa6")
+        String message,
+
         @Schema(description = "Момент запиту (UTC)", example = "2026-10-06T12:00:00Z")
         Instant requestedAt,
 
@@ -51,6 +54,7 @@ public record CommandExecutionResponse(
                 executedBy == null ? null : executedBy.getEmail(),
                 execution.getArgs(),
                 execution.getStatus().name(),
+                execution.getMessage(),
                 execution.getRequestedAt(),
                 execution.getCompletedAt());
     }

@@ -29,6 +29,8 @@ import java.util.UUID;
 @Table(name = "command_executions")
 public class CommandExecution {
 
+    private static final int MESSAGE_MAX_LENGTH = 500;
+
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
@@ -61,6 +63,9 @@ public class CommandExecution {
 
     private Instant completedAt;
 
+    @Column(length = MESSAGE_MAX_LENGTH)
+    private String message;
+
     protected CommandExecution() {
     }
 
@@ -82,6 +87,13 @@ public class CommandExecution {
         if (newStatus.isTerminal()) {
             completedAt = Instant.now();
         }
+        return this;
+    }
+
+    public CommandExecution finish(ExecutionOutcome outcome) {
+        transitionTo(outcome.isSuccess() ? ExecutionStatus.SUCCESS : ExecutionStatus.FAILED);
+        String text = outcome.message();
+        message = text != null && text.length() > MESSAGE_MAX_LENGTH ? text.substring(0, MESSAGE_MAX_LENGTH) : text;
         return this;
     }
 
@@ -115,6 +127,10 @@ public class CommandExecution {
 
     public Instant getCompletedAt() {
         return completedAt;
+    }
+
+    public String getMessage() {
+        return message;
     }
 
     @Override

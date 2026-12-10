@@ -12,11 +12,18 @@ import server.commands.CommandNotFoundException;
 import server.commands.CommandResponse;
 import server.commands.CommandService;
 import server.commands.RequiredRole;
+import server.devices.AccessRole;
 import server.devices.Device;
+import server.devices.DeviceService;
 import server.devices.DeviceNotFoundException;
 import server.devices.DeviceType;
+import server.users.UserAccount;
+import server.users.UserService;
+
+import java.security.Principal;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.doThrow;
@@ -36,6 +43,22 @@ class CommandControllerTest {
     MockMvc mockMvc;
     @MockitoBean
     CommandService commandService;
+
+    @MockitoBean
+    DeviceService deviceService;
+
+    @MockitoBean
+    UserService userService;
+
+    private final Principal principal = () -> "olena@example.com";
+
+    private final UUID currentUserId = UUID.randomUUID();
+
+    private void currentUserHasRole(UUID deviceId, AccessRole role) {
+        when(userService.findByEmail("olena@example.com")).thenReturn(new UserAccount(
+                currentUserId, "olena@example.com", "Олена", Instant.parse("2026-01-01T00:00:00Z")));
+        when(deviceService.findRole(deviceId, currentUserId)).thenReturn(Optional.of(role));
+    }
     @Test
     void createCommandReturns201WithLocationAndBody() throws Exception {
         UUID deviceId = UUID.randomUUID();
@@ -108,10 +131,11 @@ class CommandControllerTest {
     void listCommandsReturns200WithAllCommands() throws Exception {
         UUID deviceId = UUID.randomUUID();
         Instant now = Instant.parse("2026-01-01T00:00:00Z");
+        currentUserHasRole(deviceId, AccessRole.OWNER);
         when(commandService.findAllByDevice(deviceId, null)).thenReturn(List.of(
             CommandResponse.from(new Command(device(deviceId), "set_brightness", "{}", RequiredRole.OWNER, now)),
             CommandResponse.from(new Command(device(deviceId), "turn_on", "{}", RequiredRole.GUEST, now))));
-        mockMvc.perform(get("/api/devices/{deviceId}/commands", deviceId))
+        mockMvc.perform(get("/api/devices/{deviceId}/commands", deviceId).principal(principal))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.length()").value(2))
             .andExpect(jsonPath("$[0].name").value("set_brightness"))
@@ -120,18 +144,32 @@ class CommandControllerTest {
     @Test
     void listCommandsPassesRequiredRoleFilter() throws Exception {
         UUID deviceId = UUID.randomUUID();
+        currentUserHasRole(deviceId, AccessRole.OWNER);
         when(commandService.findAllByDevice(deviceId, RequiredRole.OWNER)).thenReturn(List.of(
             CommandResponse.from(new Command(device(deviceId), "set_mode", "{}", RequiredRole.OWNER, Instant.now()))));
-        mockMvc.perform(get("/api/devices/{deviceId}/commands", deviceId).param("requiredRole", "OWNER"))
+        mockMvc.perform(get("/api/devices/{deviceId}/commands", deviceId).principal(principal).param("requiredRole", "OWNER"))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.length()").value(1))
             .andExpect(jsonPath("$[0].requiredRole").value("OWNER"));
     }
     @Test
+    void listCommandsShowsGuestOnlyGuestCommands() throws Exception {
+        UUID deviceId = UUID.randomUUID();
+        currentUserHasRole(deviceId, AccessRole.GUEST);
+        when(commandService.findAllByDevice(deviceId, RequiredRole.GUEST)).thenReturn(List.of(
+            CommandResponse.from(new Command(device(deviceId), "turn_on", "{}", RequiredRole.GUEST, Instant.now()))));
+        mockMvc.perform(get("/api/devices/{deviceId}/commands", deviceId).principal(principal).param("requiredRole", "OWNER"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.length()").value(1))
+            .andExpect(jsonPath("$[0].requiredRole").value("GUEST"));
+        verify(commandService).findAllByDevice(deviceId, RequiredRole.GUEST);
+    }
+    @Test
     void listCommandsReturns404WhenDeviceIsMissing() throws Exception {
         UUID deviceId = UUID.randomUUID();
+        currentUserHasRole(deviceId, AccessRole.OWNER);
         when(commandService.findAllByDevice(deviceId, null)).thenThrow(new DeviceNotFoundException(deviceId));
-        mockMvc.perform(get("/api/devices/{deviceId}/commands", deviceId))
+        mockMvc.perform(get("/api/devices/{deviceId}/commands", deviceId).principal(principal))
             .andExpect(status().isNotFound());
     }
     @Test

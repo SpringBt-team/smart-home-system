@@ -13,7 +13,9 @@ import org.springframework.test.web.servlet.MockMvc;
 import server.commands.Command;
 import server.commands.CommandNotFoundException;
 import server.commands.RequiredRole;
+import server.devices.AccessRole;
 import server.devices.Device;
+import server.devices.DeviceService;
 import server.devices.DeviceNotFoundException;
 import server.devices.DeviceType;
 import server.executions.CommandExecution;
@@ -28,6 +30,7 @@ import java.security.Principal;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.anyMap;
@@ -56,6 +59,9 @@ class CommandExecutionControllerTest {
 
     @MockitoBean
     private UserService userService;
+
+    @MockitoBean
+    private DeviceService deviceService;
 
     private final Principal principal = () -> "olena@example.com";
 
@@ -171,10 +177,11 @@ class CommandExecutionControllerTest {
 
     @Test
     void journalReturnsExecutionsOfDevice() throws Exception {
+        when(deviceService.findRole(deviceId, userId)).thenReturn(Optional.of(AccessRole.OWNER));
         when(commandExecutionService.findJournal(deviceId, null))
                 .thenReturn(List.of(CommandExecutionResponse.from(execution(Map.of("brightness", 80), user()))));
 
-        mockMvc.perform(get("/api/devices/{deviceId}/executions", deviceId))
+        mockMvc.perform(get("/api/devices/{deviceId}/executions", deviceId).principal(principal))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].id").value(executionId.toString()))
@@ -183,21 +190,38 @@ class CommandExecutionControllerTest {
     }
 
     @Test
-    void journalFiltersByUser() throws Exception {
-        when(commandExecutionService.findJournal(deviceId, userId)).thenReturn(List.of());
+    void journalFiltersByUserForOwner() throws Exception {
+        UUID otherUserId = UUID.randomUUID();
+        when(deviceService.findRole(deviceId, userId)).thenReturn(Optional.of(AccessRole.OWNER));
+        when(commandExecutionService.findJournal(deviceId, otherUserId)).thenReturn(List.of());
 
-        mockMvc.perform(get("/api/devices/{deviceId}/executions", deviceId).param("userId", userId.toString()))
+        mockMvc.perform(get("/api/devices/{deviceId}/executions", deviceId)
+                        .principal(principal).param("userId", otherUserId.toString()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(0));
+
+        verify(commandExecutionService).findJournal(deviceId, otherUserId);
+    }
+
+    @Test
+    void journalIsLimitedToOwnRecordsForGuest() throws Exception {
+        UUID otherUserId = UUID.randomUUID();
+        when(deviceService.findRole(deviceId, userId)).thenReturn(Optional.of(AccessRole.GUEST));
+        when(commandExecutionService.findJournal(deviceId, userId)).thenReturn(List.of());
+
+        mockMvc.perform(get("/api/devices/{deviceId}/executions", deviceId)
+                        .principal(principal).param("userId", otherUserId.toString()))
+                .andExpect(status().isOk());
 
         verify(commandExecutionService).findJournal(deviceId, userId);
     }
 
     @Test
     void journalReturns404WhenDeviceNotFound() throws Exception {
+        when(deviceService.findRole(deviceId, userId)).thenReturn(Optional.of(AccessRole.OWNER));
         when(commandExecutionService.findJournal(deviceId, null)).thenThrow(new DeviceNotFoundException(deviceId));
 
-        mockMvc.perform(get("/api/devices/{deviceId}/executions", deviceId))
+        mockMvc.perform(get("/api/devices/{deviceId}/executions", deviceId).principal(principal))
                 .andExpect(status().isNotFound());
     }
 

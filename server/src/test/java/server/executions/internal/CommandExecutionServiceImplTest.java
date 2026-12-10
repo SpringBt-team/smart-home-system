@@ -125,6 +125,7 @@ class CommandExecutionServiceImplTest {
                 .execute(deviceId, commandId, userId, args);
 
         assertEquals(ExecutionStatus.SUCCESS.name(), execution.status());
+        assertEquals("OK", execution.message());
         assertNotNull(execution.id());
         assertNotNull(execution.completedAt());
         assertEquals(commandId, execution.commandId());
@@ -183,6 +184,7 @@ class CommandExecutionServiceImplTest {
                 .execute(deviceId, commandId, userId, args);
 
         assertEquals(ExecutionStatus.FAILED.name(), execution.status());
+        assertEquals("Device rejected the command", execution.message());
         verify(eventPublisher).publishEvent(new CommandExecutedEvent(execution.id(), ExecutionStatus.FAILED));
     }
 
