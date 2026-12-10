@@ -4,6 +4,10 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import server.openapi.OwnerOnlyEndpoint;
+import server.openapi.EventPublishingEndpoint;
+import server.openapi.CachedEndpoint;
+import server.openapi.AuditedEndpoint;
 import server.openapi.BadRequestResponse;
 import server.openapi.ConflictResponse;
 import server.openapi.NotFoundResponse;
@@ -29,6 +33,10 @@ class DeviceAccessController {
         this.accessService = accessService;
     }
 
+    @AuditedEndpoint
+    @CachedEndpoint
+    @OwnerOnlyEndpoint
+    @EventPublishingEndpoint
     @Operation(summary = "Надати доступ до пристрою", description = "Надає користувачеві (за email) роль OWNER або GUEST на пристрої.")
     @ApiResponse(responseCode = "201", description = "Доступ надано")
     @BadRequestResponse
@@ -49,6 +57,9 @@ class DeviceAccessController {
                 .body(access);
     }
 
+    @AuditedEndpoint
+    @CachedEndpoint
+    @OwnerOnlyEndpoint
     @Operation(summary = "Відкликати доступ", description = "Прибирає доступ користувача до пристрою. Доступ останнього власника відкликати не можна.")
     @ApiResponse(responseCode = "204", description = "Доступ відкликано")
     @ConflictResponse

@@ -4,6 +4,10 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import server.openapi.MonitoredEndpoint;
+import server.openapi.EventPublishingEndpoint;
+import server.openapi.CachedEndpoint;
+import server.openapi.AuditedEndpoint;
 import server.openapi.BadRequestResponse;
 import server.openapi.NotFoundResponse;
 import server.openapi.UnprocessableResponse;
@@ -43,6 +47,10 @@ class CommandExecutionController {
         this.userService = userService;
     }
 
+    @AuditedEndpoint
+    @MonitoredEndpoint
+    @CachedEndpoint
+    @EventPublishingEndpoint
     @Operation(summary = "Виконати команду", description = "Перевіряє аргументи за схемою команди, виконує її на пристрої та записує результат у журнал.")
     @ApiResponse(responseCode = "202", description = "Команду прийнято до виконання; заголовок Location містить адресу виконання")
     @BadRequestResponse
@@ -61,6 +69,8 @@ class CommandExecutionController {
                 .body(execution);
     }
 
+    @MonitoredEndpoint
+    @CachedEndpoint
     @Operation(summary = "Переглянути журнал пристрою", description = "Повертає журнал виконань команд пристрою; параметр userId залишає лише записи цього користувача (журнал гостя).")
     @ApiResponse(responseCode = "200", description = "Журнал виконань")
     @BadRequestResponse
@@ -83,6 +93,8 @@ class CommandExecutionController {
         return commandExecutionService.findById(deviceId, executionId);
     }
 
+    @AuditedEndpoint
+    @CachedEndpoint
     @Operation(summary = "Змінити статус виконання", description = "Переводить виконання в новий статус за допустимими переходами (PENDING, RUNNING, SUCCESS, FAILED, TIMEOUT).")
     @ApiResponse(responseCode = "200", description = "Статус змінено")
     @BadRequestResponse
@@ -96,6 +108,8 @@ class CommandExecutionController {
         return commandExecutionService.changeStatus(deviceId, executionId, request.status());
     }
 
+    @AuditedEndpoint
+    @CachedEndpoint
     @Operation(summary = "Видалити виконання", description = "Видаляє запис із журналу виконань.")
     @ApiResponse(responseCode = "204", description = "Запис видалено")
     @NotFoundResponse

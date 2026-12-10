@@ -4,6 +4,9 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import server.openapi.MonitoredEndpoint;
+import server.openapi.CachedEndpoint;
+import server.openapi.AuditedEndpoint;
 import server.openapi.BadRequestResponse;
 import server.openapi.NotFoundResponse;
 
@@ -42,6 +45,8 @@ class DeviceController {
         this.userService = userService;
     }
 
+    @AuditedEndpoint
+    @CachedEndpoint
     @Operation(summary = "Створити пристрій", description = "Створює пристрій; автентифікований користувач стає його власником (OWNER).")
     @ApiResponse(responseCode = "201", description = "Пристрій створено; заголовок Location містить адресу ресурсу")
     @BadRequestResponse
@@ -56,6 +61,8 @@ class DeviceController {
                 .body(device);
     }
 
+    @MonitoredEndpoint
+    @CachedEndpoint
     @Operation(summary = "Отримати список пристроїв", description = "Повертає всі пристрої разом із доступами; параметр type фільтрує за типом.")
     @ApiResponse(responseCode = "200", description = "Список пристроїв")
     @BadRequestResponse
@@ -65,6 +72,8 @@ class DeviceController {
         return deviceService.findAll(type);
     }
 
+    @MonitoredEndpoint
+    @CachedEndpoint
     @Operation(summary = "Отримати пристрій за id", description = "Повертає пристрій разом зі списком доступів.")
     @ApiResponse(responseCode = "200", description = "Пристрій знайдено")
     @BadRequestResponse
@@ -75,6 +84,8 @@ class DeviceController {
         return deviceService.getWithAccesses(id);
     }
 
+    @AuditedEndpoint
+    @CachedEndpoint
     @Operation(summary = "Перейменувати пристрій", description = "Змінює назву пристрою.")
     @ApiResponse(responseCode = "200", description = "Пристрій оновлено")
     @BadRequestResponse
@@ -86,6 +97,8 @@ class DeviceController {
         return deviceService.rename(id, request.name());
     }
 
+    @AuditedEndpoint
+    @CachedEndpoint
     @Operation(summary = "Видалити пристрій", description = "Видаляє пристрій разом з його доступами, командами та журналом виконань.")
     @ApiResponse(responseCode = "204", description = "Пристрій видалено")
     @NotFoundResponse

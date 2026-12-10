@@ -4,6 +4,10 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import server.openapi.OwnerOnlyEndpoint;
+import server.openapi.MonitoredEndpoint;
+import server.openapi.CachedEndpoint;
+import server.openapi.AuditedEndpoint;
 import server.openapi.BadRequestResponse;
 import server.openapi.ConflictResponse;
 import server.openapi.NotFoundResponse;
@@ -27,6 +31,9 @@ public class CommandController {
     CommandController(CommandService commandService) {
         this.commandService = commandService;
     }
+    @AuditedEndpoint
+    @CachedEndpoint
+    @OwnerOnlyEndpoint
     @Operation(summary = "Створити команду", description = "Додає команду до пристрою: назва, JSON Schema аргументів і роль, якій команда доступна.")
     @ApiResponse(responseCode = "201", description = "Команду створено")
     @BadRequestResponse
@@ -43,6 +50,8 @@ public class CommandController {
                 .body(command);
     }
 
+    @MonitoredEndpoint
+    @CachedEndpoint
     @Operation(summary = "Отримати команди пристрою", description = "Повертає команди пристрою, відсортовані за назвою; параметр requiredRole фільтрує за роллю.")
     @ApiResponse(responseCode = "200", description = "Список команд")
     @BadRequestResponse
@@ -54,6 +63,9 @@ public class CommandController {
         return commandService.findAllByDevice(deviceId, requiredRole);
     }
 
+    @AuditedEndpoint
+    @CachedEndpoint
+    @OwnerOnlyEndpoint
     @Operation(summary = "Оновити команду", description = "Змінює схему аргументів і роль доступу команди.")
     @ApiResponse(responseCode = "204", description = "Команду оновлено")
     @BadRequestResponse
@@ -68,6 +80,9 @@ public class CommandController {
         return ResponseEntity.noContent().build();
     }
 
+    @AuditedEndpoint
+    @CachedEndpoint
+    @OwnerOnlyEndpoint
     @Operation(summary = "Видалити команду", description = "Видаляє команду пристрою.")
     @ApiResponse(responseCode = "204", description = "Команду видалено")
     @NotFoundResponse
