@@ -33,7 +33,7 @@
                 Аргументи вводяться як JSON-об'єкт відповідно до схеми, наприклад {"brightness": 50}; для команд без аргументів залиште {}.
             </p>
             <ul class="list" th:if="${!commands.isEmpty()}">
-                <li class="list-item" th:each="command : ${commands}">
+                <li class="list-item list-item--wrap" th:each="command : ${commands}">
                     <div>
                         <div class="list-item__title" th:text="${command.name()}">Назва команди</div>
                         <div class="small muted">
@@ -51,6 +51,31 @@
                                th:id="'args-' + ${command.id()}">
                         <button type="submit" class="btn btn-sm btn-primary">Виконати</button>
                     </form>
+                    <details class="manage" th:if="${isOwner}">
+                        <summary>Змінити</summary>
+                        <form method="post"
+                              th:action="@{/devices/{id}/commands/{commandId}/update(id=${device.id()},commandId=${command.id()})}">
+                            <div class="field">
+                                <label for="editSchema" th:for="'schema-' + ${command.id()}">Схема аргументів (JSON)</label>
+                                <textarea id="editSchema" name="argsSchema" required
+                                          th:id="'schema-' + ${command.id()}" th:text="${command.argsSchema()}">{}</textarea>
+                            </div>
+                            <div class="field">
+                                <label for="editRole" th:for="'role-' + ${command.id()}">Доступна роль</label>
+                                <select id="editRole" name="requiredRole" required th:id="'role-' + ${command.id()}">
+                                    <option th:each="role : ${commandRoles}" th:value="${role}" th:text="${role}"
+                                            th:selected="${role.name() == command.requiredRole()}">GUEST</option>
+                                </select>
+                            </div>
+                            <div class="form-actions">
+                                <button type="submit" class="btn btn-sm btn-primary">Зберегти</button>
+                            </div>
+                        </form>
+                        <form method="post"
+                              th:action="@{/devices/{id}/commands/{commandId}/delete(id=${device.id()},commandId=${command.id()})}">
+                            <button type="submit" class="btn btn-sm btn-danger">Видалити команду</button>
+                        </form>
+                    </details>
                 </li>
             </ul>
             <p class="empty" th:if="${commands.isEmpty()}">Для цього пристрою ще немає команд.</p>
@@ -76,6 +101,23 @@
                 </li>
             </ul>
             <p class="empty" th:if="${journal.isEmpty()}">Команди ще не виконувалися.</p>
+        </section>
+
+        <section class="card" th:if="${isOwner}">
+            <h2>Керування пристроєм</h2>
+            <form th:action="@{/devices/{id}/rename(id=${device.id()})}" method="post">
+                <div class="field">
+                    <label for="deviceName">Нова назва</label>
+                    <input id="deviceName" name="name" type="text" th:value="${device.name()}" maxlength="255" required>
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">Перейменувати</button>
+                </div>
+            </form>
+            <form class="danger-zone" th:action="@{/devices/{id}/delete(id=${device.id()})}" method="post">
+                <p class="small muted">Пристрій буде видалено разом із командами, доступами та журналом виконань.</p>
+                <button type="submit" class="btn btn-danger">Видалити пристрій</button>
+            </form>
         </section>
 
         <section class="card" th:if="${isOwner}">

@@ -531,3 +531,27 @@ code {
     margin: 0 0 var(--space-4);
     color: var(--muted);
 }
+
+.list-item--wrap {
+    flex-wrap: wrap;
+}
+
+.manage {
+    flex: 1 0 100%;
+}
+
+.manage summary {
+    cursor: pointer;
+    font-size: 0.875rem;
+    color: var(--muted, #64748b);
+}
+
+.manage form {
+    margin-top: 0.75rem;
+}
+
+.danger-zone {
+    margin-top: 1.5rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--border, #e2e8f0);
+}
