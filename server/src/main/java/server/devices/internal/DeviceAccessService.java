@@ -13,6 +13,7 @@ import server.devices.DeviceAccess;
 import server.devices.DeviceAccessNotFoundException;
 import server.devices.DeviceAccessRepository;
 import server.devices.DeviceAccessResponse;
+import server.devices.LastOwnerRevocationException;
 import server.devices.DeviceNotFoundException;
 import server.devices.DeviceRepository;
 import server.users.User;
@@ -90,10 +91,17 @@ public class DeviceAccessService {
     public void revoke(UUID deviceId, UUID userId) {
         Device device = deviceRepository.findByIdWithAccesses(deviceId)
                 .orElseThrow(() -> new DeviceNotFoundException(deviceId));
-        boolean removed = device.revokeAccess(userId);
-        if (!removed) {
-            throw new DeviceAccessNotFoundException();
+        DeviceAccess target = device.getAccesses().stream()
+                .filter(access -> access.getUserId().equals(userId))
+                .findFirst()
+                .orElseThrow(DeviceAccessNotFoundException::new);
+        long owners = device.getAccesses().stream()
+                .filter(access -> access.getRole() == AccessRole.OWNER)
+                .count();
+        if (target.getRole() == AccessRole.OWNER && owners == 1) {
+            throw new LastOwnerRevocationException();
         }
+        device.revokeAccess(userId);
         deviceRepository.save(device);
     }
 

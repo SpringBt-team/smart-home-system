@@ -7,6 +7,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import server.support.IntegrationTest;
 import server.support.SeedData;
 import server.users.UserService;
@@ -47,7 +48,6 @@ class DeviceControlFlowTest {
         // (1) owner creates a device and becomes its OWNER
         String deviceBody = mockMvc.perform(post("/api/devices")
                         .header(HttpHeaders.AUTHORIZATION, ownerToken)
-                        .header("X-User-Id", ownerId.toString())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"Kitchen Lamp\",\"type\":\"LAMP\"}"))
                 .andExpect(status().isCreated())
@@ -74,12 +74,12 @@ class DeviceControlFlowTest {
 
         // (4) guest runs turn_on
         String guestToken = login(SeedData.GUEST_EMAIL);
-        runTurnOn(guestToken, guestId, deviceId, turnOnId);
+        runTurnOn(guestToken, deviceId, turnOnId);
         assertThat(jdbc.sql("select status from command_executions where command_id = ? and executed_by_id = ?")
                 .params(turnOnId, guestId).query(String.class).single()).isEqualTo("SUCCESS");
 
         // (5) owner runs it too; the journal shows both, the guest filter only the guest's
-        runTurnOn(ownerToken, ownerId, deviceId, turnOnId);
+        runTurnOn(ownerToken, deviceId, turnOnId);
         mockMvc.perform(get("/api/devices/{id}/executions", deviceId)
                         .header(HttpHeaders.AUTHORIZATION, ownerToken))
                 .andExpect(status().isOk())
@@ -151,6 +151,59 @@ class DeviceControlFlowTest {
     }
 
     @Test
+    void executionRespectsAccessAndRequiredRole() throws Exception {
+        UUID deviceId = seedDeviceId();
+        String ownerToken = login(SeedData.OWNER_EMAIL);
+        String guestToken = login(SeedData.GUEST_EMAIL);
+        String strangerToken = login(SeedData.STRANGER_EMAIL);
+        UUID guestCommandId = createCommand(ownerToken, deviceId, "turn_on", "GUEST");
+        UUID ownerCommandId = createCommand(ownerToken, deviceId, "set_brightness", "OWNER");
+
+        mockMvc.perform(executionRequest(guestToken, deviceId, ownerCommandId)).andExpect(status().isForbidden());
+        mockMvc.perform(executionRequest(strangerToken, deviceId, guestCommandId)).andExpect(status().isForbidden());
+        mockMvc.perform(executionRequest(strangerToken, deviceId, ownerCommandId)).andExpect(status().isForbidden());
+        assertThat(count("select count(*) from command_executions where device_id = ?", deviceId)).isZero();
+
+        mockMvc.perform(executionRequest(guestToken, deviceId, guestCommandId)).andExpect(status().isAccepted());
+        mockMvc.perform(executionRequest(ownerToken, deviceId, ownerCommandId)).andExpect(status().isAccepted());
+        mockMvc.perform(executionRequest(ownerToken, deviceId, guestCommandId)).andExpect(status().isAccepted());
+        assertThat(count("select count(*) from command_executions where device_id = ?", deviceId)).isEqualTo(3);
+        assertThat(count("select count(*) from command_executions where device_id = ? and executed_by_id = ?",
+                deviceId, userId(SeedData.GUEST_EMAIL))).isEqualTo(1);
+    }
+
+    @Test
+    void lastOwnerCannotBeRevokedButOneOfSeveralCan() throws Exception {
+        UUID ownerId = userId(SeedData.OWNER_EMAIL);
+        String ownerToken = login(SeedData.OWNER_EMAIL);
+        String created = mockMvc.perform(post("/api/devices")
+                        .header(HttpHeaders.AUTHORIZATION, ownerToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Owner Rules Lamp\",\"type\":\"LAMP\"}"))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        UUID deviceId = UUID.fromString(JsonPath.read(created, "$.id"));
+
+        mockMvc.perform(delete("/api/devices/{id}/accesses/{userId}", deviceId, ownerId)
+                        .header(HttpHeaders.AUTHORIZATION, ownerToken))
+                .andExpect(status().isConflict());
+        assertThat(role(deviceId, ownerId)).isEqualTo("OWNER");
+
+        mockMvc.perform(post("/api/devices/{id}/accesses", deviceId)
+                        .header(HttpHeaders.AUTHORIZATION, ownerToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"" + SeedData.GUEST_EMAIL + "\",\"role\":\"OWNER\",\"grantedById\":\""
+                                + ownerId + "\"}"))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(delete("/api/devices/{id}/accesses/{userId}", deviceId, ownerId)
+                        .header(HttpHeaders.AUTHORIZATION, ownerToken))
+                .andExpect(status().isNoContent());
+        assertThat(count("select count(*) from device_accesses where device_id = ? and role = 'OWNER'", deviceId))
+                .isEqualTo(1);
+    }
+
+    @Test
     void devicePageShowsCommandsByRole() throws Exception {
         UUID deviceId = seedDeviceId();
         String ownerToken = login(SeedData.OWNER_EMAIL);
@@ -195,13 +248,15 @@ class DeviceControlFlowTest {
         return UUID.fromString(JsonPath.read(body, "$.id"));
     }
 
-    private void runTurnOn(String token, UUID userId, UUID deviceId, UUID commandId) throws Exception {
-        mockMvc.perform(post("/api/devices/{id}/commands/{commandId}/executions", deviceId, commandId)
-                        .header(HttpHeaders.AUTHORIZATION, token)
-                        .header("X-User-Id", userId.toString())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"args\":{}}"))
-                .andExpect(status().isAccepted());
+    private void runTurnOn(String token, UUID deviceId, UUID commandId) throws Exception {
+        mockMvc.perform(executionRequest(token, deviceId, commandId)).andExpect(status().isAccepted());
+    }
+
+    private MockHttpServletRequestBuilder executionRequest(String token, UUID deviceId, UUID commandId) {
+        return post("/api/devices/{id}/commands/{commandId}/executions", deviceId, commandId)
+                .header(HttpHeaders.AUTHORIZATION, token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"args\":{}}");
     }
 
     private String login(String email) throws Exception {

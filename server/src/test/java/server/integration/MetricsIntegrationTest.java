@@ -6,7 +6,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.MockMvc;
 import server.support.ApiScenario;
 import server.support.IntegrationTest;
@@ -31,9 +30,6 @@ class MetricsIntegrationTest {
     private MockMvc mockMvc;
 
     @Autowired
-    private JdbcClient jdbc;
-
-    @Autowired
     private MeterRegistry meterRegistry;
 
     @Value("${actuator.admin.username}")
@@ -44,9 +40,9 @@ class MetricsIntegrationTest {
 
     @Test
     void deviceListShouldRecordOperationTimerAndExposeItThroughActuator() throws Exception {
-        ApiScenario scenario = new ApiScenario(mockMvc, jdbc);
+        ApiScenario scenario = new ApiScenario(mockMvc);
         String token = scenario.ownerToken();
-        scenario.createDevice(token, scenario.ownerId(), "Metrics Lamp");
+        scenario.createDevice(token, "Metrics Lamp");
 
         mockMvc.perform(get("/api/devices").header(HttpHeaders.AUTHORIZATION, token))
                 .andExpect(status().isOk());
@@ -60,9 +56,9 @@ class MetricsIntegrationTest {
 
     @Test
     void deviceListShouldRecordResultSizeDistribution() throws Exception {
-        ApiScenario scenario = new ApiScenario(mockMvc, jdbc);
+        ApiScenario scenario = new ApiScenario(mockMvc);
         String token = scenario.ownerToken();
-        scenario.createDevice(token, scenario.ownerId(), "Summary Lamp");
+        scenario.createDevice(token, "Summary Lamp");
 
         mockMvc.perform(get("/api/devices").header(HttpHeaders.AUTHORIZATION, token))
                 .andExpect(status().isOk());
@@ -74,11 +70,11 @@ class MetricsIntegrationTest {
 
     @Test
     void deviceCountShouldGrowWhenDeviceIsCreatedAndBeVisibleThroughActuator() throws Exception {
-        ApiScenario scenario = new ApiScenario(mockMvc, jdbc);
+        ApiScenario scenario = new ApiScenario(mockMvc);
         String token = scenario.ownerToken();
         double before = meterRegistry.get(GAUGE_NAME).gauge().value();
 
-        scenario.createDevice(token, scenario.ownerId(), "Gauge Lamp");
+        scenario.createDevice(token, "Gauge Lamp");
 
         assertThat(meterRegistry.get(GAUGE_NAME).gauge().value() - before).isEqualTo(1.0);
         mockMvc.perform(get("/actuator/metrics/" + GAUGE_NAME).with(httpBasic(adminUsername, adminPassword)))
@@ -88,15 +84,14 @@ class MetricsIntegrationTest {
 
     @Test
     void executeCommandShouldIncrementExecutedCounterByStatus() throws Exception {
-        ApiScenario scenario = new ApiScenario(mockMvc, jdbc);
+        ApiScenario scenario = new ApiScenario(mockMvc);
         String token = scenario.ownerToken();
-        UUID ownerId = scenario.ownerId();
-        UUID deviceId = scenario.createDevice(token, ownerId, "Counter Lamp");
+        UUID deviceId = scenario.createDevice(token, "Counter Lamp");
         UUID commandId = scenario.createCommand(token, deviceId, "turn_on");
         double before = executedCount();
 
-        scenario.executeCommand(token, ownerId, deviceId, commandId);
-        scenario.executeCommand(token, ownerId, deviceId, commandId);
+        scenario.executeCommand(token, deviceId, commandId);
+        scenario.executeCommand(token, deviceId, commandId);
 
         assertThat(executedCount() - before).isEqualTo(2.0);
     }

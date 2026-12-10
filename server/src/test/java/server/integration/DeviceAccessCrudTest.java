@@ -35,7 +35,7 @@ class DeviceAccessCrudTest {
         String ownerToken = bearerToken(SeedData.OWNER_EMAIL);
         UUID ownerId = userId(SeedData.OWNER_EMAIL);
         UUID guestId = userId(SeedData.GUEST_EMAIL);
-        UUID deviceId = createOwnedDevice(ownerToken, ownerId);
+        UUID deviceId = createOwnedDevice(ownerToken);
         assertThat(jdbc.sql("select count(*) from devices where id = ?")
                 .param(deviceId).query(Integer.class).single()).isEqualTo(1);
         assertThat(jdbc.sql("select count(*) from device_accesses where device_id = ? and user_id = ? and role = 'OWNER'")
@@ -75,7 +75,7 @@ class DeviceAccessCrudTest {
         String ownerToken = bearerToken(SeedData.OWNER_EMAIL);
         String guestToken = bearerToken(SeedData.GUEST_EMAIL);
         UUID ownerId = userId(SeedData.OWNER_EMAIL);
-        UUID deviceId = createOwnedDevice(ownerToken, ownerId);
+        UUID deviceId = createOwnedDevice(ownerToken);
 
         int initialCount = accessCount();
         grant(ownerToken, deviceId, SeedData.GUEST_EMAIL, ownerId)
@@ -113,10 +113,9 @@ class DeviceAccessCrudTest {
         return "{\"email\":\"" + email + "\",\"role\":\"GUEST\",\"grantedById\":\"" + grantedById + "\"}";
     }
 
-    private UUID createOwnedDevice(String token, UUID ownerId) throws Exception {
+    private UUID createOwnedDevice(String token) throws Exception {
         MvcResult result = mockMvc.perform(post("/api/devices")
                         .header(HttpHeaders.AUTHORIZATION, token)
-                        .header("X-User-Id", ownerId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"Access CRUD Lamp\",\"type\":\"LAMP\"}"))
                 .andExpect(status().isCreated())

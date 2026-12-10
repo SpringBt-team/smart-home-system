@@ -9,7 +9,6 @@ import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import server.support.IntegrationTest;
@@ -36,9 +35,6 @@ class LogLevelChangeTest {
     @Autowired
     private MockMvc mockMvc;
 
-    @Autowired
-    private JdbcClient jdbc;
-
     @Value("${actuator.admin.username}")
     private String adminUsername;
 
@@ -48,12 +44,11 @@ class LogLevelChangeTest {
     @Test
     void changeLevelToDebugShouldMakeDiagnosticMessagesAppear(CapturedOutput output) throws Exception {
         String ownerToken = bearerToken();
-        UUID ownerId = userId(SeedData.OWNER_EMAIL);
-        UUID deviceId = createDevice(ownerToken, ownerId, "Log Level Lamp");
+        UUID deviceId = createDevice(ownerToken, "Log Level Lamp");
         UUID commandId = createCommand(ownerToken, deviceId, "turn_on", EMPTY_SCHEMA);
 
         try {
-            executeCommand(ownerToken, ownerId, deviceId, commandId);
+            executeCommand(ownerToken, deviceId, commandId);
             assertThat(output.getOut()).doesNotContain(DEBUG_MESSAGE);
 
             changeLevel("{\"configuredLevel\":\"DEBUG\"}");
@@ -61,7 +56,7 @@ class LogLevelChangeTest {
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.configuredLevel").value("DEBUG"));
 
-            executeCommand(ownerToken, ownerId, deviceId, commandId);
+            executeCommand(ownerToken, deviceId, commandId);
             assertThat(output.getOut().lines().filter(line -> line.contains(DEBUG_MESSAGE)))
                     .anyMatch(line -> line.contains("DEBUG"));
         } finally {
@@ -89,20 +84,18 @@ class LogLevelChangeTest {
                 .andExpect(status().isNoContent());
     }
 
-    private void executeCommand(String token, UUID ownerId, UUID deviceId, UUID commandId) throws Exception {
+    private void executeCommand(String token, UUID deviceId, UUID commandId) throws Exception {
         mockMvc.perform(post(executionPath(deviceId, commandId))
                         .header(HttpHeaders.AUTHORIZATION, token)
-                        .header("X-User-Id", ownerId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"args\":{}}"))
                 .andExpect(status().isAccepted())
                 .andExpect(jsonPath("$.status").value("SUCCESS"));
     }
 
-    private UUID createDevice(String token, UUID ownerId, String name) throws Exception {
+    private UUID createDevice(String token, String name) throws Exception {
         MvcResult result = mockMvc.perform(post("/api/devices")
                         .header(HttpHeaders.AUTHORIZATION, token)
-                        .header("X-User-Id", ownerId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"" + name + "\",\"type\":\"LAMP\"}"))
                 .andExpect(status().isCreated())
@@ -134,10 +127,5 @@ class LogLevelChangeTest {
                 .andExpect(status().isOk())
                 .andReturn();
         return "Bearer " + JsonPath.read(result.getResponse().getContentAsString(), "$.accessToken");
-    }
-
-    private UUID userId(String email) {
-        return jdbc.sql("select id from users where email = ?")
-                .param(email).query(UUID.class).single();
     }
 }

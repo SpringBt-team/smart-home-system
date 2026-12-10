@@ -36,12 +36,11 @@ class CommandExecutionCrudTest {
     void executeAndManageExecutionShouldPersistSuccessAndExecutor() throws Exception {
         String ownerToken = bearerToken();
         UUID ownerId = userId(SeedData.OWNER_EMAIL);
-        UUID deviceId = createDevice(ownerToken, ownerId, "Execution CRUD Lamp");
+        UUID deviceId = createDevice(ownerToken, "Execution CRUD Lamp");
         UUID commandId = createCommand(ownerToken, deviceId, "turn_on", EMPTY_SCHEMA);
 
         String executionBody = mockMvc.perform(post(executionPath(deviceId, commandId))
                         .header(HttpHeaders.AUTHORIZATION, ownerToken)
-                        .header("X-User-Id", ownerId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"args\":{}}"))
                 .andExpect(status().isAccepted())
@@ -86,8 +85,7 @@ class CommandExecutionCrudTest {
     @Test
     void executionFailuresShouldNotCreateRows() throws Exception {
         String ownerToken = bearerToken();
-        UUID ownerId = userId(SeedData.OWNER_EMAIL);
-        UUID deviceId = createDevice(ownerToken, ownerId, "Execution Failure Lamp");
+        UUID deviceId = createDevice(ownerToken, "Execution Failure Lamp");
         UUID brightnessCommandId = createCommand(ownerToken, deviceId, "set_brightness",
                 "{\"type\":\"object\",\"properties\":{\"brightness\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":100}},\"required\":[\"brightness\"],\"additionalProperties\":false}");
         UUID unsupportedCommandId = createCommand(ownerToken, deviceId, "unsupported_command", EMPTY_SCHEMA);
@@ -95,7 +93,6 @@ class CommandExecutionCrudTest {
 
         mockMvc.perform(post(executionPath(deviceId, brightnessCommandId))
                         .header(HttpHeaders.AUTHORIZATION, ownerToken)
-                        .header("X-User-Id", ownerId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"args\":{\"brightness\":101}}"))
                 .andExpect(status().isBadRequest());
@@ -103,7 +100,6 @@ class CommandExecutionCrudTest {
 
         mockMvc.perform(post(executionPath(deviceId, unsupportedCommandId))
                         .header(HttpHeaders.AUTHORIZATION, ownerToken)
-                        .header("X-User-Id", ownerId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"args\":{}}"))
                 .andExpect(status().isBadRequest());
@@ -113,8 +109,7 @@ class CommandExecutionCrudTest {
     @Test
     void unknownExecutionShouldReturnNotFoundWithoutChangingExecutionCount() throws Exception {
         String ownerToken = bearerToken();
-        UUID ownerId = userId(SeedData.OWNER_EMAIL);
-        UUID deviceId = createDevice(ownerToken, ownerId, "Unknown Execution Lamp");
+        UUID deviceId = createDevice(ownerToken, "Unknown Execution Lamp");
         int initialCount = executionCount();
 
         mockMvc.perform(get("/api/devices/{deviceId}/executions/{executionId}", deviceId, UUID.randomUUID())
@@ -123,10 +118,9 @@ class CommandExecutionCrudTest {
         assertThat(executionCount()).isEqualTo(initialCount);
     }
 
-    private UUID createDevice(String token, UUID ownerId, String name) throws Exception {
+    private UUID createDevice(String token, String name) throws Exception {
         MvcResult result = mockMvc.perform(post("/api/devices")
                         .header(HttpHeaders.AUTHORIZATION, token)
-                        .header("X-User-Id", ownerId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"" + name + "\",\"type\":\"LAMP\"}"))
                 .andExpect(status().isCreated())

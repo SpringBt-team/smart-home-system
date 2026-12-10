@@ -12,6 +12,9 @@ import org.slf4j.LoggerFactory;
 import server.commands.Command;
 import server.commands.CommandNotFoundException;
 import server.commands.CommandRepository;
+import org.springframework.security.access.AccessDeniedException;
+import server.commands.RequiredRole;
+import server.devices.AccessRole;
 import server.devices.DeviceService;
 import server.executions.CommandExecutedEvent;
 import server.executions.CommandExecution;
@@ -71,7 +74,8 @@ class CommandExecutionServiceImpl implements CommandExecutionService {
         Command command = commandRepository.findByDeviceIdAndCommandId(deviceId, commandId)
                 .orElseThrow(() -> new CommandNotFoundException(deviceId, commandId));
         log.debug("Виконання команди {} на пристрої {} користувачем {}", command.getName(), deviceId, userId);
-        User executedBy = userId == null ? null : userService.getUser(userId);
+        requireMayExecute(deviceId, userId, command);
+        User executedBy = userService.getUser(userId);
         commandArgsValidator.validate(command.getArgsSchema(), args);
 
         CommandExecutionStrategy strategy = strategyResolver.resolve(command.getName());
@@ -121,6 +125,14 @@ class CommandExecutionServiceImpl implements CommandExecutionService {
     @CacheEvict(value = DEVICE_JOURNALS, allEntries = true)
     public void delete(UUID deviceId, UUID executionId) {
         commandExecutionRepository.delete(getExecution(deviceId, executionId));
+    }
+
+    private void requireMayExecute(UUID deviceId, UUID userId, Command command) {
+        AccessRole role = deviceService.findRole(deviceId, userId)
+                .orElseThrow(() -> new AccessDeniedException("Немає доступу до пристрою " + deviceId));
+        if (command.getRequiredRole() == RequiredRole.OWNER && role != AccessRole.OWNER) {
+            throw new AccessDeniedException("Команда " + command.getName() + " доступна лише власнику пристрою");
+        }
     }
 
     private CommandExecution getExecution(UUID deviceId, UUID executionId) {

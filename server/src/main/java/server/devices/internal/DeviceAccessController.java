@@ -49,8 +49,9 @@ class DeviceAccessController {
                 .body(access);
     }
 
-    @Operation(summary = "Відкликати доступ", description = "Прибирає доступ користувача до пристрою.")
+    @Operation(summary = "Відкликати доступ", description = "Прибирає доступ користувача до пристрою. Доступ останнього власника відкликати не можна.")
     @ApiResponse(responseCode = "204", description = "Доступ відкликано")
+    @ConflictResponse
     @NotFoundResponse
     @DeleteMapping("/devices/{id}/accesses/{userId}")
     ResponseEntity<Void> revoke(

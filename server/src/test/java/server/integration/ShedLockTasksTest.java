@@ -86,11 +86,10 @@ class ShedLockTasksTest {
     @Test
     void purgeOldExecutionsShouldDeleteOnlyExecutionsCompletedLongAgo() throws Exception {
         String ownerToken = bearerToken();
-        UUID ownerId = userId(SeedData.OWNER_EMAIL);
-        UUID deviceId = createDevice(ownerToken, ownerId, "Retention Lamp");
+        UUID deviceId = createDevice(ownerToken, "Retention Lamp");
         UUID commandId = createCommand(ownerToken, deviceId, "turn_on");
-        UUID oldExecutionId = execute(ownerToken, ownerId, deviceId, commandId);
-        UUID freshExecutionId = execute(ownerToken, ownerId, deviceId, commandId);
+        UUID oldExecutionId = execute(ownerToken, deviceId, commandId);
+        UUID freshExecutionId = execute(ownerToken, deviceId, commandId);
         jdbc.sql("update command_executions set completed_at = ? where id = ?")
                 .params(Timestamp.from(Instant.now().minus(Duration.ofDays(40))), oldExecutionId).update();
 
@@ -105,14 +104,13 @@ class ShedLockTasksTest {
     @Test
     void aggregateYesterdayShouldCountByStatusWithoutDuplicates() throws Exception {
         String ownerToken = bearerToken();
-        UUID ownerId = userId(SeedData.OWNER_EMAIL);
-        UUID deviceId = createDevice(ownerToken, ownerId, "Daily Stats Lamp");
+        UUID deviceId = createDevice(ownerToken, "Daily Stats Lamp");
         UUID commandId = createCommand(ownerToken, deviceId, "turn_on");
         ZoneId zone = ZoneId.of("Europe/Kyiv");
         LocalDate yesterday = LocalDate.now(zone).minusDays(1);
         Timestamp yesterdayNoon = Timestamp.from(yesterday.atTime(12, 0).atZone(zone).toInstant());
         for (String executionStatus : List.of("SUCCESS", "SUCCESS", "FAILED")) {
-            UUID executionId = execute(ownerToken, ownerId, deviceId, commandId);
+            UUID executionId = execute(ownerToken, deviceId, commandId);
             jdbc.sql("update command_executions set requested_at = ?, status = ? where id = ?")
                     .params(yesterdayNoon, executionStatus, executionId).update();
         }
@@ -133,11 +131,9 @@ class ShedLockTasksTest {
 
     @Test
     void reportDevicesWithoutOwnerShouldWarnAboutOrphanOnly(CapturedOutput output) throws Exception {
-        mockMvc.perform(post("/api/devices")
-                        .header(HttpHeaders.AUTHORIZATION, bearerToken())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"name\":\"Orphan Lamp\",\"type\":\"LAMP\"}"))
-                .andExpect(status().isCreated());
+        String token = bearerToken();
+        UUID orphanDeviceId = createDevice(token, "Orphan Lamp");
+        jdbc.sql("delete from device_accesses where device_id = ?").param(orphanDeviceId).update();
 
         orphanDeviceReportTask.reportDevicesWithoutOwner();
 
@@ -147,10 +143,9 @@ class ShedLockTasksTest {
         assertThat(warning).contains("Orphan Lamp").doesNotContain(SeedData.SEED_DEVICE_NAME);
     }
 
-    private UUID createDevice(String token, UUID ownerId, String name) throws Exception {
+    private UUID createDevice(String token, String name) throws Exception {
         MvcResult result = mockMvc.perform(post("/api/devices")
                         .header(HttpHeaders.AUTHORIZATION, token)
-                        .header("X-User-Id", ownerId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"" + name + "\",\"type\":\"LAMP\"}"))
                 .andExpect(status().isCreated())
@@ -170,11 +165,10 @@ class ShedLockTasksTest {
         return UUID.fromString(JsonPath.read(result.getResponse().getContentAsString(), "$.id"));
     }
 
-    private UUID execute(String token, UUID ownerId, UUID deviceId, UUID commandId) throws Exception {
+    private UUID execute(String token, UUID deviceId, UUID commandId) throws Exception {
         MvcResult result = mockMvc.perform(post("/api/devices/{deviceId}/commands/{commandId}/executions",
                                 deviceId, commandId)
                         .header(HttpHeaders.AUTHORIZATION, token)
-                        .header("X-User-Id", ownerId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"args\":{}}"))
                 .andExpect(status().isAccepted())
@@ -190,10 +184,5 @@ class ShedLockTasksTest {
                 .andExpect(status().isOk())
                 .andReturn();
         return "Bearer " + JsonPath.read(result.getResponse().getContentAsString(), "$.accessToken");
-    }
-
-    private UUID userId(String email) {
-        return jdbc.sql("select id from users where email = ?")
-                .param(email).query(UUID.class).single();
     }
 }

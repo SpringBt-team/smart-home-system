@@ -29,13 +29,11 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -55,21 +53,6 @@ class DeviceServiceImplTest {
 	void setUp() {
 		Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
 		deviceService = new DeviceServiceImpl(deviceRepository, deviceAccessRepository, userService, clock);
-	}
-
-	@Test
-	void createsDeviceWithoutOwnerAndSavesIt() {
-		when(deviceRepository.save(any(Device.class))).thenAnswer(invocation -> invocation.getArgument(0));
-
-		DeviceResponse result = deviceService.create("Living room lamp", DeviceType.LAMP, null);
-
-		assertNull(result.id());
-		assertEquals("Living room lamp", result.name());
-		assertEquals(DeviceType.LAMP, result.type());
-		assertEquals(NOW, result.createdAt());
-		assertTrue(result.accesses().isEmpty());
-		verify(deviceRepository).save(any(Device.class));
-		verifyNoInteractions(userService);
 	}
 
 	@Test

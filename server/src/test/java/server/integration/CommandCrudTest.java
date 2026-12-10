@@ -35,8 +35,7 @@ class CommandCrudTest {
     @Test
     void crudShouldPersistCommandsAndSupportSortedRoleFilteredListing() throws Exception {
         String ownerToken = bearerToken(SeedData.OWNER_EMAIL);
-        UUID ownerId = userId(SeedData.OWNER_EMAIL);
-        UUID deviceId = createDevice(ownerToken, ownerId, "Command CRUD Lamp");
+        UUID deviceId = createDevice(ownerToken, "Command CRUD Lamp");
 
         UUID secondCommandId = createCommand(ownerToken, deviceId, "turn_on", EMPTY_SCHEMA, "OWNER");
         UUID firstCommandId = createCommand(ownerToken, deviceId, "turn_off", EMPTY_SCHEMA, "GUEST");
@@ -86,9 +85,8 @@ class CommandCrudTest {
     void commandFailuresShouldReturnErrorsWithoutChangingCommandCount() throws Exception {
         String ownerToken = bearerToken(SeedData.OWNER_EMAIL);
         String guestToken = bearerToken(SeedData.GUEST_EMAIL);
-        UUID ownerId = userId(SeedData.OWNER_EMAIL);
-        UUID deviceId = createDevice(ownerToken, ownerId, "Command Failure Lamp");
-        UUID foreignDeviceId = createDevice(ownerToken, ownerId, "Foreign Command Lamp");
+        UUID deviceId = createDevice(ownerToken, "Command Failure Lamp");
+        UUID foreignDeviceId = createDevice(ownerToken, "Foreign Command Lamp");
         UUID commandId = createCommand(ownerToken, deviceId, "turn_on", EMPTY_SCHEMA, "OWNER");
         int initialCount = commandCount();
 
@@ -123,10 +121,9 @@ class CommandCrudTest {
                 .param(commandId).param(deviceId).query(Integer.class).single()).isEqualTo(1);
     }
 
-    private UUID createDevice(String token, UUID ownerId, String name) throws Exception {
+    private UUID createDevice(String token, String name) throws Exception {
         MvcResult result = mockMvc.perform(post("/api/devices")
                         .header(HttpHeaders.AUTHORIZATION, token)
-                        .header("X-User-Id", ownerId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"" + name + "\",\"type\":\"LAMP\"}"))
                 .andExpect(status().isCreated())
@@ -162,11 +159,6 @@ class CommandCrudTest {
                 .andExpect(status().isOk())
                 .andReturn();
         return "Bearer " + JsonPath.read(result.getResponse().getContentAsString(), "$.accessToken");
-    }
-
-    private UUID userId(String email) {
-        return jdbc.sql("select id from users where email = ?")
-                .param(email).query(UUID.class).single();
     }
 
     private int commandCount() {

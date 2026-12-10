@@ -41,9 +41,8 @@ class AuditSuccessTest {
     @Test
     void createDeviceShouldWriteAuditRowWithUserArgsResultAndTime() throws Exception {
         String ownerToken = bearerToken(SeedData.OWNER_EMAIL);
-        UUID ownerId = userId(SeedData.OWNER_EMAIL);
 
-        UUID deviceId = createDevice(ownerToken, ownerId, "Audit Lamp");
+        UUID deviceId = createDevice(ownerToken, "Audit Lamp");
 
         assertThat(auditCount("CREATE_DEVICE")).isEqualTo(1);
         assertThat(auditValue("CREATE_DEVICE", "username")).isEqualTo(SeedData.OWNER_EMAIL);
@@ -77,13 +76,11 @@ class AuditSuccessTest {
     @Test
     void executeCommandShouldWriteAuditRow() throws Exception {
         String ownerToken = bearerToken(SeedData.OWNER_EMAIL);
-        UUID ownerId = userId(SeedData.OWNER_EMAIL);
-        UUID deviceId = createDevice(ownerToken, ownerId, "Audit Execution Lamp");
+        UUID deviceId = createDevice(ownerToken, "Audit Execution Lamp");
         UUID commandId = createCommand(ownerToken, deviceId, "turn_on", EMPTY_SCHEMA, "OWNER");
 
         mockMvc.perform(post("/api/devices/{deviceId}/commands/{commandId}/executions", deviceId, commandId)
                         .header(HttpHeaders.AUTHORIZATION, ownerToken)
-                        .header("X-User-Id", ownerId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"args\":{}}"))
                 .andExpect(status().isAccepted())
@@ -97,8 +94,7 @@ class AuditSuccessTest {
     @Test
     void renameDeviceShouldWriteAuditRowWithStringAction() throws Exception {
         String ownerToken = bearerToken(SeedData.OWNER_EMAIL);
-        UUID ownerId = userId(SeedData.OWNER_EMAIL);
-        UUID deviceId = createDevice(ownerToken, ownerId, "Audit Rename Lamp");
+        UUID deviceId = createDevice(ownerToken, "Audit Rename Lamp");
 
         mockMvc.perform(put("/api/devices/{id}", deviceId)
                         .header(HttpHeaders.AUTHORIZATION, ownerToken)
@@ -123,10 +119,9 @@ class AuditSuccessTest {
         assertThat(jdbc.sql("select count(*) from audit_log").query(Integer.class).single()).isZero();
     }
 
-    private UUID createDevice(String token, UUID ownerId, String name) throws Exception {
+    private UUID createDevice(String token, String name) throws Exception {
         MvcResult result = mockMvc.perform(post("/api/devices")
                         .header(HttpHeaders.AUTHORIZATION, token)
-                        .header("X-User-Id", ownerId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"" + name + "\",\"type\":\"LAMP\"}"))
                 .andExpect(status().isCreated())
@@ -157,11 +152,6 @@ class AuditSuccessTest {
                 .andExpect(status().isOk())
                 .andReturn();
         return "Bearer " + JsonPath.read(result.getResponse().getContentAsString(), "$.accessToken");
-    }
-
-    private UUID userId(String email) {
-        return jdbc.sql("select id from users where email = ?")
-                .param(email).query(UUID.class).single();
     }
 
     private int auditCount(String action) {

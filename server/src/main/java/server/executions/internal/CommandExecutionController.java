@@ -17,7 +17,6 @@ import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -25,7 +24,9 @@ import server.executions.CommandExecutionResponse;
 import server.executions.CommandExecutionService;
 
 import server.ApiPaths;
+import server.users.UserService;
 import java.net.URI;
+import java.security.Principal;
 import java.util.List;
 import java.util.UUID;
 
@@ -35,9 +36,11 @@ import java.util.UUID;
 class CommandExecutionController {
 
     private final CommandExecutionService commandExecutionService;
+    private final UserService userService;
 
-    CommandExecutionController(CommandExecutionService commandExecutionService) {
+    CommandExecutionController(CommandExecutionService commandExecutionService, UserService userService) {
         this.commandExecutionService = commandExecutionService;
+        this.userService = userService;
     }
 
     @Operation(summary = "Виконати команду", description = "Перевіряє аргументи за схемою команди, виконує її на пристрої та записує результат у журнал.")
@@ -48,9 +51,10 @@ class CommandExecutionController {
     ResponseEntity<CommandExecutionResponse> run(
             @Parameter(description = "Ідентифікатор пристрою", example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable UUID deviceId,
             @Parameter(description = "Ідентифікатор команди", example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @PathVariable UUID commandId,
-            @Parameter(description = "Тимчасова ідентифікація користувача (UUID) до впровадження Security; необов'язковий", example = "3fa85f64-5717-4562-b3fc-2c963f66afa6") @RequestHeader(name = "X-User-Id", required = false) UUID userId,
+            Principal principal,
             @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Аргументи виконання команди згідно з її схемою") @Valid @RequestBody ExecuteCommandRequest request) {
-        CommandExecutionResponse execution = commandExecutionService.execute(deviceId, commandId, userId, request.args());
+        CommandExecutionResponse execution = commandExecutionService.execute(deviceId, commandId,
+                userService.findByEmail(principal.getName()).id(), request.args());
         URI location = URI.create(ApiPaths.PREFIX + "/devices/" + deviceId + "/executions/" + execution.id());
         return ResponseEntity.status(HttpStatus.ACCEPTED)
                 .location(location)

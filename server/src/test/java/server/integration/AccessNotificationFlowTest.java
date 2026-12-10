@@ -44,7 +44,7 @@ class AccessNotificationFlowTest {
     void grantAccessShouldPublishEventAndNotifyGrantee(CapturedOutput output) throws Exception {
         String ownerToken = bearerToken(SeedData.OWNER_EMAIL);
         UUID ownerId = userId(SeedData.OWNER_EMAIL);
-        UUID deviceId = createOwnedDevice(ownerToken, ownerId);
+        UUID deviceId = createOwnedDevice(ownerToken);
 
         mockMvc.perform(post("/api/devices/{id}/accesses", deviceId)
                         .header(HttpHeaders.AUTHORIZATION, ownerToken)
@@ -58,10 +58,9 @@ class AccessNotificationFlowTest {
                 .contains("-> " + SeedData.GUEST_EMAIL + ": Вам надано доступ GUEST до пристрою «Notification Lamp»"));
     }
 
-    private UUID createOwnedDevice(String token, UUID ownerId) throws Exception {
+    private UUID createOwnedDevice(String token) throws Exception {
         MvcResult result = mockMvc.perform(post("/api/devices")
                         .header(HttpHeaders.AUTHORIZATION, token)
-                        .header("X-User-Id", ownerId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"Notification Lamp\",\"type\":\"LAMP\"}"))
                 .andExpect(status().isCreated())
