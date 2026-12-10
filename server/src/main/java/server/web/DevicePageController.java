@@ -17,9 +17,11 @@ import server.devices.AccessRole;
 import server.devices.DeviceSummary;
 import server.devices.DeviceNotFoundException;
 import server.devices.DeviceService;
+import server.executions.CommandExecutionResponse;
 import server.executions.CommandExecutionService;
 import server.users.UserAccount;
 import server.users.UserService;
+import tools.jackson.databind.ObjectMapper;
 
 import java.security.Principal;
 import java.util.List;
@@ -35,16 +37,19 @@ class DevicePageController {
     private final CommandService commandService;
     private final UserService userService;
     private final CommandExecutionService executionService;
+    private final ObjectMapper objectMapper;
 
     DevicePageController(
             DeviceService deviceService,
             CommandService commandService,
             UserService userService,
-            CommandExecutionService executionService) {
+            CommandExecutionService executionService,
+            ObjectMapper objectMapper) {
         this.deviceService = deviceService;
         this.commandService = commandService;
         this.userService = userService;
         this.executionService = executionService;
+        this.objectMapper = objectMapper;
     }
 
     @GetMapping("/devices/{id}")
@@ -65,6 +70,7 @@ class DevicePageController {
         model.addAttribute("journal", executionService
                 .findJournal(id, isOwner ? null : user.id()).stream()
                 .limit(JOURNAL_SIZE)
+                .map(this::journalRow)
                 .toList());
         if (isOwner) {
             model.addAttribute("accesses", accessRows(id));
@@ -74,6 +80,11 @@ class DevicePageController {
             model.addAttribute(COMMAND_FORM, DeviceCommandForm.empty());
         }
         return DEVICE_VIEW;
+    }
+
+    private JournalRow journalRow(CommandExecutionResponse execution) {
+        return new JournalRow(execution.commandName(), execution.executedByEmail(), execution.requestedAt(),
+                objectMapper.writeValueAsString(execution.args()), execution.status());
     }
 
     private List<AccessRow> accessRows(UUID deviceId) {

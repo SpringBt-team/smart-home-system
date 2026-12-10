@@ -232,13 +232,19 @@ class WebPagesTest {
                         .with(user(owner)).with(csrf())
                         .param("args", "{\"brightness\":\"high\"}"))
                 .andExpect(redirectedUrl("/devices/" + device.id()))
-                .andExpect(flash().attributeExists("errorMessage"));
+                .andExpect(flash().attribute("errorMessage", containsString("brightness")));
 
         mockMvc.perform(post("/devices/{id}/commands/{commandId}/execute", device.id(), brightness.id())
                         .with(user(owner)).with(csrf())
                         .param("args", "{\"brightness\":150}"))
                 .andExpect(redirectedUrl("/devices/" + device.id()))
-                .andExpect(flash().attributeExists("errorMessage"));
+                .andExpect(flash().attribute("errorMessage", containsString("brightness")));
+
+        mockMvc.perform(post("/devices/{id}/commands/{commandId}/execute", device.id(), brightness.id())
+                        .with(user(owner)).with(csrf())
+                        .param("args", "{\"brightness\": 50}"))
+                .andExpect(redirectedUrl("/devices/" + device.id()))
+                .andExpect(flash().attribute("successMessage", "Команду «set_brightness» виконано"));
     }
 
     @Test

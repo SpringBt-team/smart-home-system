@@ -16,7 +16,7 @@
                 <dt>Тип</dt>
                 <dd th:text="${device.type()}">Тип пристрою</dd>
                 <dt>Створено</dt>
-                <dd th:text="${device.createdAt()}">Дата створення</dd>
+                <dd th:text="${#temporals.format(device.createdAt(), 'dd.MM.yyyy HH:mm')}">Дата створення</dd>
             </dl>
         </section>
 
@@ -64,7 +64,7 @@
                         <div class="list-item__title" th:text="${entry.commandName()}">turn_on</div>
                         <div class="small muted">
                             <span th:text="${entry.executedByEmail()}">user@example.com</span>
-                            · <span th:text="${entry.requestedAt()}">2026-01-01T00:00:00Z</span>
+                            · <span th:text="${#temporals.format(entry.requestedAt(), 'dd.MM.yyyy HH:mm:ss')}">01.01.2026 00:00:00</span>
                         </div>
                         <div class="small muted">
                             Аргументи: <code th:text="${entry.args()}">{}</code>
@@ -109,7 +109,8 @@
                 <div class="field">
                     <label for="role">Роль</label>
                     <select id="role" name="role" required>
-                        <option th:each="accessRole : ${roles}" th:value="${accessRole}" th:text="${accessRole}">GUEST</option>
+                        <option th:each="accessRole : ${roles}" th:value="${accessRole}" th:text="${accessRole}"
+                                th:selected="${accessRole.name() == 'GUEST'}">GUEST</option>
                     </select>
                 </div>
                 <div class="form-actions">
